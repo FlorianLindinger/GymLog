@@ -59,6 +59,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.NumberPicker
+import com.gymlog.app.RestTimerChoice
 import com.gymlog.app.data.usesResistanceLevel
 import com.gymlog.app.data.pendingMetricDirection
 import com.gymlog.app.data.recordedMetric
@@ -103,8 +104,6 @@ fun OverviewScreen(
     onAdd: () -> Unit,
     onMenu: () -> Unit,
     onStats: () -> Unit,
-    onWipStats: () -> Unit,
-    onCcStats: () -> Unit = {},
     onBody: () -> Unit,
     listState: LazyListState,
     scrollToExerciseId: Long?,
@@ -244,8 +243,6 @@ fun OverviewScreen(
                 FilledTonalButton(onClick = onBody, modifier = Modifier.weight(1f), contentPadding = compactPadding) { OverviewButtonLabel("Body") }
                 FilledTonalButton(onClick = onMenu, modifier = Modifier.weight(1f), contentPadding = compactPadding) { OverviewButtonLabel("Menu") }
                 FilledTonalButton(onClick = onStats, modifier = Modifier.weight(1f), contentPadding = compactPadding) { OverviewButtonLabel("Stats") }
-                FilledTonalButton(onClick = onWipStats, modifier = Modifier.weight(1f), contentPadding = compactPadding) { OverviewButtonLabel("WIP stats") }
-                FilledTonalButton(onClick = onCcStats, modifier = Modifier.weight(1f), contentPadding = compactPadding) { OverviewButtonLabel("CC Stats") }
                 FilledTonalButton(onClick = onAdd, modifier = Modifier.weight(1f), contentPadding = compactPadding) { OverviewButtonLabel("+ Add") }
         }
     }
@@ -505,6 +502,7 @@ private fun MachineCard(
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
+                RestTimerBadge(summary.machine.id)
                 OverviewHistoryText(
                     sessionPattern,
                     modifier = Modifier.weight(1f),
@@ -522,6 +520,7 @@ private fun MachineCard(
                 onDelete = if (isChangingTrainingUnit) { { confirmDeleteSets = true } } else null,
             )
         } else {
+            val (restChoice, saveRest) = rememberRestTimer(summary.machine.id, summary.machine.name)
             QuickRepDialog(
                 initialReps = initialWheelReps(summary, currentUnitSets),
                 lastReps = previousTrainingUnitReps(summary, currentUnitSets),
@@ -529,6 +528,8 @@ private fun MachineCard(
                 onDismiss = { quickReps = false },
                 onAdd = { onQuickSet(summary, it); quickReps = false },
                 onDelete = if (isChangingTrainingUnit) { { confirmDeleteSets = true } } else null,
+                restTimer = restChoice,
+                onRestTimerSave = saveRest,
             )
         }
     }
@@ -666,7 +667,10 @@ fun QuickRepDialog(
     onDismiss: () -> Unit,
     onAdd: (List<Int>) -> Unit,
     onDelete: (() -> Unit)? = null,
+    restTimer: RestTimerChoice? = null,
+    onRestTimerSave: (RestTimerChoice) -> Unit = {},
 ) {
+    var rest by remember(restTimer) { mutableStateOf(restTimer) }
     val slots = maxOf(5, initialReps.size)
     val reps = remember(initialReps) { mutableStateListOf<Int>().apply { addAll((initialReps + List(5) { 0 }).take(slots)) } }
     // Clearing every wheel would replace today's entry with nothing and bypass the confirmed,
@@ -698,9 +702,12 @@ fun QuickRepDialog(
                     }
                 }
                 Text("Last: ${lastReps.joinToString(",").ifEmpty { "None" }}", style = MaterialTheme.typography.labelLarge)
+                rest?.let { current -> RestTimerRow(current) { rest = it } }
             }
         },
-        confirmButton = { Button(onClick = { if (clearsEntry) onDelete?.invoke() else onAdd(reps.toList()) },
+        confirmButton = { Button(onClick = {
+            if (clearsEntry) onDelete?.invoke() else { rest?.let(onRestTimerSave); onAdd(reps.toList()) }
+        },
             enabled = !clearsEntry || onDelete != null) { Text(if (isChange) "Change Sets" else "Save Sets") } },
         dismissButton = { Row { if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete sets", color = MaterialTheme.colorScheme.error) }; TextButton(onClick = onDismiss) { Text("Cancel") } } },
     )

@@ -3,16 +3,21 @@ package com.gymlog.app.data
 import java.util.Locale
 import java.time.Instant
 
+/** Training days needed inside the trend window before a strength score trend warning can appear. */
+internal const val MIN_TREND_TRAINING_DAYS = 4
+
 internal fun progressionWarning(
     summary: MachineSummary,
     settings: ProgressionSettings,
     clock: GymClock = GymClock(),
-): String? = progressionWarningReasons(summary, settings, clock).takeIf { it.isNotEmpty() }?.joinToString(" · ")
+    minTrendDays: Int = MIN_TREND_TRAINING_DAYS,
+): String? = progressionWarningReasons(summary, settings, clock, minTrendDays).takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
 internal fun progressionWarningReasons(
     summary: MachineSummary,
     settings: ProgressionSettings,
     clock: GymClock = GymClock(),
+    minTrendDays: Int = MIN_TREND_TRAINING_DAYS,
 ): List<String> {
     val effective = summary.machine.progressionSettings ?: settings
     if (summary.machine.trackingMode != TrackingMode.WEIGHT || summary.recentSets.isEmpty()) return emptyList()
@@ -28,13 +33,15 @@ internal fun progressionWarningReasons(
             val scores = summary.recentSets.filter { it.performedAt in start..clock.now() }
                 .groupBy { clock.trainingDayStart(it.performedAt) }
                 .toSortedMap().map { (dayStart, sets) -> dayStart to trainingPerformance(sets, useOneRepMax = true) }
-            val growth = trendGrowthPercent(scores)
+            // A line through two or three days is mostly day-to-day noise, so wait for enough history.
+            val growth = if (scores.size >= minTrendDays) trendGrowthPercent(scores) else null
             if (growth != null) {
                 if (growth < effective.volumeMinimumIncreasePercent) {
                     // Round first: a fitted line can land a hair off a whole number (119.99999…).
                     val shown = kotlin.math.round(growth * 10.0) / 10.0
                     val percent = if (shown % 1.0 == 0.0) shown.toInt().toString() else String.format(Locale.US, "%.1f", shown)
-                    add("Strength score trend ${if (shown >= 0.0) "+" else ""}$percent %")
+                    // Name the window so the percentage has a time frame (the fit spans these training days).
+                    add("Strength score trend ${if (shown >= 0.0) "+" else ""}$percent % over ${effective.volumeWindowDays} days")
                 }
             }
         }

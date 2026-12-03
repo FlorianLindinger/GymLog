@@ -6,6 +6,13 @@ Notable changes to GymLog are recorded here. Planned work belongs in `docs/TODO.
 
 ### Changed
 
+- Add a per-exercise rest timer to the set dialog: a switch plus whole minutes (1-15), both remembered per exercise. Saving sets starts it; the exercise card and details show the countdown, tap it to cancel. When it ends the phone vibrates once lightly, turns the screen on and posts a "Rest over" notification, which watch companion apps (such as Huawei Health) can forward so the watch vibrates. Uses exact alarms, so it works with the app closed or the screen off.
+- Recent Entries in exercise details scroll inside their card (about six entries tall) instead of stretching the whole page.
+- Replace the outlined Strength score chart label with a plain label and a small "?" that opens the explanation.
+- Merge Stats, WIP stats and CC Stats into one Stats page with 34 numbered items (#1-#34) so single cards can be named. Duplicates were merged (trainings, sets, durations, records, body-region workload, weekly bars). New: days since last training and longest break, average days between trainings, gym hours per week (2-week average), training start time, neglected exercises. One range selector drives everything; strength cards use the closest 4/12/26/52-week period.
+- Strength score trend warnings appear only once the window holds at least 4 training days; a line through 2-3 days is mostly noise.
+- Split the largest UI files without behaviour changes: help, dialogs and settings screens moved out of GymLogApp.kt; Body chart settings storage and the settings dialogs moved out of BodyOverviewScreen.kt.
+- Strength score trend warnings name their range, for example "Strength score trend -1.7 % over 60 days".
 - Always draw the Body goal and full acceptance band when targets are on, clipped to the visible Y range. The goal, goal - acceptance and goal + acceptance switches (now labeled Fit Y-axis to ...) only decide whether the automatic Y-axis stretches to include each value. The target text above the plot shows whenever targets are on.
 - Always offer ranked starting profiles for weak exercise-name matches, labeled as potentially weak suggestions.
 - Add compact L/M/H and editable percentage controls for body regions. Scale preset Core/abs values by 50% and draw proportionally wider markers; preserve existing profiles without a hidden Core multiplier. Keep custom percentages in storage, plan files, duplication, and backups.

@@ -46,7 +46,7 @@ class ExerciseRankingTest {
     @Test
     fun extremeBiasAndPriorityCannotCrossAColorBinAndCustomBandsChangeGrouping() {
         val settings = ProgressionSettings(staleDays = 7)
-        val conflict = exercise(1, BodyArea.CHEST, times = listOf(40 * day, 45 * day, 50 * day)).let {
+        val conflict = exercise(1, BodyArea.CHEST, times = listOf(35 * day, 40 * day, 45 * day, 50 * day)).let {
             it.copy(machine = it.machine.copy(rankingPriority = -999))
         }
         val clear = exercise(2, BodyArea.QUADS).let { it.copy(machine = it.machine.copy(rankingPriority = 999)) }
@@ -71,7 +71,7 @@ class ExerciseRankingTest {
     fun activePerExerciseWarningsAreMixedIntoAutomaticOrder() {
         val global = ProgressionSettings(staleDays = 7, volumeWindowDays = 60)
         fun item(id: Long, settings: ProgressionSettings) = exercise(id, BodyArea.CHEST,
-            times = listOf(40 * day, 45 * day, 50 * day)).let {
+            times = listOf(35 * day, 40 * day, 45 * day, 50 * day)).let {
             it.copy(machine = it.machine.copy(progressionSettings = settings))
         }
         val none = item(1, global.copy(staleDays = 0, volumeMinimumIncreasePercent = 0))

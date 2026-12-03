@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -152,6 +154,7 @@ fun DetailScreen(
                 }
             }
         }
+        RestTimerBadge(machine.id, Modifier.align(Alignment.CenterHorizontally))
         Card(modifier = Modifier.fillMaxWidth().clickable { showWeight = true }) {
             Row(
                 Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
@@ -219,6 +222,9 @@ fun DetailScreen(
                     style = MaterialTheme.typography.labelSmall,
                 )
                 if (summary.recentSets.isEmpty()) Text("No entries recorded yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Long histories scroll inside the card (about six entries tall) instead of stretching the page.
+                Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 entryBatches.take(30).forEachIndexed { index, batch ->
                     val ordered = batch.sortedWith(compareBy<SetRecord> { it.performedAt }.thenBy { it.id })
                     val batchKey = ordered.first().performedAt
@@ -241,6 +247,7 @@ fun DetailScreen(
                     if (machine.trackingMode != TrackingMode.DURATION) Text(
                         "${if (useOneRepMax) "Strength score" else if (machine.trackingMode.usesResistanceLevel()) "Est. 10-min" else "Volume"}: ${formatAxisValue(volume)} ${if (useOneRepMax) "kg" else if (machine.trackingMode == TrackingMode.WATTS) "W" else if (machine.trackingMode == TrackingMode.STRENGTH) "Lv." else "a.u."}", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 }
             }
         }
@@ -326,10 +333,13 @@ fun DetailScreen(
                 },
             )
         } else {
+            val (restChoice, saveRest) = rememberRestTimer(machine.id, machine.name)
             QuickRepDialog(
                 initialReps = initialWheelReps(summary, currentUnitSets),
                 lastReps = previousTrainingUnitReps(summary, currentUnitSets),
                 isChange = currentUnitSets.isNotEmpty(),
+                restTimer = restChoice,
+                onRestTimerSave = saveRest,
                 onDismiss = { quickEntry = false },
                 onAdd = {
                     write { repository.addSets(machine.id, it, machine.currentWeight) }
@@ -490,13 +500,9 @@ private fun DualAxisSessionPlot(
             useOneRepMax -> "Strength score"
             else -> "Volume/training [a.u.]"
     }
-    val metricHelp = Modifier.border(1.dp, volumeColor.copy(alpha = 0.65f), RoundedCornerShape(8.dp))
-        .background(volumeColor.copy(alpha = 0.08f), RoundedCornerShape(8.dp))
-        .clickable(role = androidx.compose.ui.semantics.Role.Button) { showMetricExplanation = true }
-        .padding(horizontal = 5.dp, vertical = 4.dp)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         ChartLegendEntry(performanceLabel, volume, window, showTrend, volumeColor, TextAlign.Start,
-            Modifier.weight(1.5f).then(metricHelp))
+            Modifier.weight(1.5f), onHelp = { showMetricExplanation = true })
         ChartLegendEntry(if (timedIntensity) "Minutes" else "Reps/set",
             if (timedIntensity) weight else reps, window, false,
             if (timedIntensity) weightColor else repsColor, TextAlign.Center, Modifier.weight(1f))
@@ -570,9 +576,20 @@ private fun weightChangeDescription(summary: MachineSummary): String {
 
 @Composable
 private fun ChartLegendEntry(label: String, points: List<TimeValue>, window: ChartWindow, showTrend: Boolean,
-    color: Color, alignment: TextAlign, modifier: Modifier) {
+    color: Color, alignment: TextAlign, modifier: Modifier, onHelp: (() -> Unit)? = null) {
     Column(modifier) {
-        Text(label, Modifier.fillMaxWidth(), color = color, textAlign = alignment, style = MaterialTheme.typography.labelSmall)
+        if (onHelp == null) {
+            Text(label, Modifier.fillMaxWidth(), color = color, textAlign = alignment, style = MaterialTheme.typography.labelSmall)
+        } else Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = color, style = MaterialTheme.typography.labelSmall)
+            // Small "?" keeps the label looking like its plain neighbours while staying tappable.
+            Box(
+                Modifier.padding(start = 4.dp).size(16.dp)
+                    .border(1.dp, color.copy(alpha = 0.7f), CircleShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Explain $label", onClick = onHelp),
+                contentAlignment = Alignment.Center,
+            ) { Text("?", color = color, style = MaterialTheme.typography.labelSmall) }
+        }
         if (showTrend) Text(remember(points, window) { formatMonthlyTrend(points, window) }, Modifier.fillMaxWidth(), color = color,
             textAlign = alignment, style = MaterialTheme.typography.labelSmall)
     }

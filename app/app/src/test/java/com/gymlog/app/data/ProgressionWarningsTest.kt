@@ -14,13 +14,13 @@ class ProgressionWarningsTest {
         val settings = ProgressionSettings(volumeMinimumIncreasePercent = 0)
         assertEquals(60, settings.staleDays)
         fun at(offset: Long) = GymClock(Clock.fixed(start.plusMillis(offset), ZoneOffset.UTC))
-        assertNull(progressionWarning(exercise, settings, at(60 * day - 1)))
-        assertEquals("60 days no kg increase", progressionWarning(exercise, settings, at(60 * day)))
-        assertEquals("61 days no kg increase", progressionWarning(exercise, settings, at(61 * day)))
-        assertNull(progressionWarning(exercise, settings.copy(staleDays = 0), at(61 * day)))
+        assertNull(warn(exercise, settings, at(60 * day - 1)))
+        assertEquals("60 days no kg increase", warn(exercise, settings, at(60 * day)))
+        assertEquals("61 days no kg increase", warn(exercise, settings, at(61 * day)))
+        assertNull(warn(exercise, settings.copy(staleDays = 0), at(61 * day)))
         val increased = exercise.copy(recentSets = exercise.recentSets +
             SetRecord(99, 1, 10, 11.0, start.toEpochMilli() + 59 * day))
-        assertNull(progressionWarning(increased, settings, at(60 * day)))
+        assertNull(warn(increased, settings, at(60 * day)))
     }
 
     @Test
@@ -39,18 +39,22 @@ class ProgressionWarningsTest {
         val original = summary(10, 10, 10)
         val planned = original.copy(machine = original.machine.copy(currentWeight = 12.0))
         val settings = ProgressionSettings(staleDays = 28, volumeWindowDays = 60)
-        assertEquals("Strength score trend +0 %", progressionWarning(planned, settings, clock))
-        assertNull(progressionWarning(planned, settings.copy(volumeMinimumIncreasePercent = 0), clock))
+        assertEquals("Strength score trend +0 % over 60 days", warn(planned, settings, clock))
+        assertNull(warn(planned, settings.copy(volumeMinimumIncreasePercent = 0), clock))
         assertEquals(original.weightIncreases(), planned.weightIncreases())
         assertEquals(original.recordedMetricChangeCount(), planned.recordedMetricChangeCount())
-        assertEquals("28 days no kg increase", progressionWarning(original, settings.copy(volumeMinimumIncreasePercent = 0), clock))
+        assertEquals("28 days no kg increase", warn(original, settings.copy(volumeMinimumIncreasePercent = 0), clock))
         val lower = original.copy(machine = original.machine.copy(currentWeight = 9.0))
-        assertEquals("28 days no kg increase", progressionWarning(lower, settings.copy(volumeMinimumIncreasePercent = 0), clock))
+        assertEquals("28 days no kg increase", warn(lower, settings.copy(volumeMinimumIncreasePercent = 0), clock))
     }
 
     private val start = Instant.parse("2026-09-01T12:00:00Z")
     private val day = 86_400_000L
     private val clock = GymClock(Clock.fixed(start.plusSeconds(28 * 86_400L), ZoneOffset.UTC))
+
+    // Trend-math tests use short fixtures; the minimum-history rule has its own test below.
+    private fun warn(summary: MachineSummary, settings: ProgressionSettings, clock: GymClock) =
+        progressionWarning(summary, settings, clock, minTrendDays = 2)
 
     private fun summary(vararg reps: Int) = MachineSummary(
         Machine(1, "Press", "", "", "", ChartRange.ALL, 0, TrackingMode.WEIGHT, 10.0, 0),
@@ -63,10 +67,10 @@ class ProgressionWarningsTest {
     fun warningsUseCompactTextAndOnlySeparateTwoWarnings() {
         val exercise = summary(10, 10, 10)
         val settings = ProgressionSettings(useOneRepMax = false, staleDays = 28, volumeWindowDays = 60)
-        assertEquals("28 days no kg increase · Strength score trend +0 %", progressionWarning(exercise, settings, clock))
-        assertEquals("Strength score trend +0 %", progressionWarning(exercise, settings.copy(staleDays = 0), clock))
-        assertEquals("28 days no kg increase", progressionWarning(exercise, settings.copy(volumeMinimumIncreasePercent = 0), clock))
-        assertNull(progressionWarning(exercise, settings.copy(staleDays = 0, volumeMinimumIncreasePercent = 0), clock))
+        assertEquals("28 days no kg increase · Strength score trend +0 % over 60 days", warn(exercise, settings, clock))
+        assertEquals("Strength score trend +0 % over 60 days", warn(exercise, settings.copy(staleDays = 0), clock))
+        assertEquals("28 days no kg increase", warn(exercise, settings.copy(volumeMinimumIncreasePercent = 0), clock))
+        assertNull(warn(exercise, settings.copy(staleDays = 0, volumeMinimumIncreasePercent = 0), clock))
     }
 
     @Test
@@ -77,10 +81,10 @@ class ProgressionWarningsTest {
             })
         }
         val settings = ProgressionSettings(useOneRepMax = false, staleDays = 0, volumeWindowDays = 28, volumeMinimumIncreasePercent = 6)
-        assertEquals("Strength score trend +5 %", progressionWarning(exercise, settings, clock))
-        assertNull(progressionWarning(exercise, settings.copy(volumeWindowDays = 60), clock))
-        assertNull(progressionWarning(exercise, settings.copy(volumeWindowDays = 27), clock))
-        assertNull(progressionWarning(exercise, settings.copy(volumeMinimumIncreasePercent = 5), clock))
+        assertEquals("Strength score trend +5 % over 28 days", warn(exercise, settings, clock))
+        assertNull(warn(exercise, settings.copy(volumeWindowDays = 60), clock))
+        assertNull(warn(exercise, settings.copy(volumeWindowDays = 27), clock))
+        assertNull(warn(exercise, settings.copy(volumeMinimumIncreasePercent = 5), clock))
     }
 
     @Test
@@ -89,7 +93,7 @@ class ProgressionWarningsTest {
             SetRecord(99, 1, 1, 1.0, start.toEpochMilli() + day + 1_000)) }
         val settings = ProgressionSettings(useOneRepMax = false, staleDays = 0, volumeWindowDays = 28, volumeMinimumIncreasePercent = 100)
         // The 1 kg set is averaged into its day (13.33 and 1 -> 7.17 kg) and the 100-rep day is outside the window.
-        assertEquals("Strength score trend +86 %", progressionWarning(exercise, settings, clock))
+        assertEquals("Strength score trend +86 % over 28 days", warn(exercise, settings, clock))
     }
 
     @Test
@@ -97,8 +101,8 @@ class ProgressionWarningsTest {
         val exercise = summary(10, 10).let { it.copy(recentSets = it.recentSets +
             SetRecord(99, 1, 10, 11.0, clock.now() - day)) }
         val settings = ProgressionSettings(useOneRepMax = false, volumeMinimumIncreasePercent = 0)
-        assertNull(progressionWarning(exercise, settings, clock))
-        assertNull(progressionWarning(summary(10).let { it.copy(machine = it.machine.copy(trackingMode = TrackingMode.WATTS)) }, settings, clock))
+        assertNull(warn(exercise, settings, clock))
+        assertNull(warn(summary(10).let { it.copy(machine = it.machine.copy(trackingMode = TrackingMode.WATTS)) }, settings, clock))
     }
 
     @Test
@@ -107,13 +111,13 @@ class ProgressionWarningsTest {
         val global = ProgressionSettings(useOneRepMax = false, staleDays = 28, volumeWindowDays = 60)
         val disabled = ProgressionSettings(useOneRepMax = false, staleDays = 0, volumeWindowDays = 0, volumeMinimumIncreasePercent = 0)
         val customized = exercise.copy(machine = exercise.machine.copy(progressionSettings = disabled))
-        assertNull(progressionWarning(customized, global, clock))
+        assertNull(warn(customized, global, clock))
         val volumeOnly = customized.copy(machine = customized.machine.copy(progressionSettings = disabled.copy(
             volumeWindowDays = 60, volumeMinimumIncreasePercent = 5,
         )))
-        assertEquals("Strength score trend +0 %", progressionWarning(volumeOnly, global, clock))
-        assertEquals("28 days no kg increase · Strength score trend +0 %", progressionWarning(exercise, global, clock))
-        assertNull(progressionWarning(exercise, disabled, clock))
+        assertEquals("Strength score trend +0 % over 60 days", warn(volumeOnly, global, clock))
+        assertEquals("28 days no kg increase · Strength score trend +0 % over 60 days", warn(exercise, global, clock))
+        assertNull(warn(exercise, disabled, clock))
     }
 
     @Test
@@ -125,8 +129,8 @@ class ProgressionWarningsTest {
         assertNull(parseWarningSetting("-1"))
         assertNull(parseWarningSetting("99999999999999999999"))
         val settings = ProgressionSettings(useOneRepMax = false, staleDays = 0, volumeWindowDays = parseWarningSetting("")!!)
-        assertNull(progressionWarning(summary(10, 10, 10), settings, clock))
-        assertNull(progressionWarning(summary(10, 10, 10), settings.copy(volumeWindowDays = 60,
+        assertNull(warn(summary(10, 10, 10), settings, clock))
+        assertNull(warn(summary(10, 10, 10), settings.copy(volumeWindowDays = 60,
             volumeMinimumIncreasePercent = parseWarningSetting("")!!), clock))
     }
 
@@ -136,11 +140,11 @@ class ProgressionWarningsTest {
             SetRecord(99, 1, 10, 10.0, start.toEpochMilli() + 2 * day + 1_000)) }
         val global = ProgressionSettings(useOneRepMax = true, staleDays = 0, volumeWindowDays = 60, volumeMinimumIncreasePercent = 150)
         // The repeated set on the last day is averaged, so all days score the same.
-        assertEquals("Strength score trend +0 %", progressionWarning(exercise, global, clock))
-        assertEquals("Strength score trend +0 %", progressionWarning(exercise, global.copy(useOneRepMax = false), clock))
+        assertEquals("Strength score trend +0 % over 60 days", warn(exercise, global, clock))
+        assertEquals("Strength score trend +0 % over 60 days", warn(exercise, global.copy(useOneRepMax = false), clock))
         val override = exercise.copy(machine = exercise.machine.copy(progressionSettings = global.copy(useOneRepMax = false)))
-        assertEquals("Strength score trend +0 %", progressionWarning(override, global, clock))
-        assertNull(progressionWarning(exercise, global.copy(volumeWindowDays = 0), clock))
+        assertEquals("Strength score trend +0 % over 60 days", warn(override, global, clock))
+        assertNull(warn(exercise, global.copy(volumeWindowDays = 0), clock))
     }
 
     @Test
@@ -163,8 +167,8 @@ class ProgressionWarningsTest {
             SetRecord(3, 1, 1, 19.0, now),
             SetRecord(4, 1, 1, 100.0, now + 1),
         ))
-        assertEquals("Strength score trend -5 %", progressionWarning(exercise, ProgressionSettings(staleDays = 0), clock))
-        assertNull(progressionWarning(exercise, ProgressionSettings(staleDays = 0, volumeWindowDays = 59), clock))
+        assertEquals("Strength score trend -5 % over 60 days", warn(exercise, ProgressionSettings(staleDays = 0), clock))
+        assertNull(warn(exercise, ProgressionSettings(staleDays = 0, volumeWindowDays = 59), clock))
     }
 
     @Test
@@ -175,7 +179,7 @@ class ProgressionWarningsTest {
             })
         }
         // First-to-last alone would report -10 %; the fitted line falls 6 from 108.
-        assertEquals("Strength score trend -5.6 %", progressionWarning(exercise, ProgressionSettings(staleDays = 0), clock))
+        assertEquals("Strength score trend -5.6 % over 60 days", warn(exercise, ProgressionSettings(staleDays = 0), clock))
         assertEquals(-10.0, trendGrowthPercent(listOf(0L to 100.0, day to 90.0))!!, 1e-9)
         assertNull(trendGrowthPercent(listOf(0L to 100.0)))
         assertNull(trendGrowthPercent(listOf(0L to 0.0, day to 0.0)))
@@ -191,7 +195,15 @@ class ProgressionWarningsTest {
             SetRecord(2, 1, 1, 10.0, boundary),
             SetRecord(3, 1, 1, 10.0, dstClock.now()),
         ))
-        assertEquals("Strength score trend +0 %", progressionWarning(exercise,
+        assertEquals("Strength score trend +0 % over 3 days", warn(exercise,
             ProgressionSettings(staleDays = 0, volumeWindowDays = 3), dstClock))
+    }
+
+    @Test
+    fun trendWarningWaitsForFourTrainingDaysInTheWindow() {
+        val settings = ProgressionSettings(staleDays = 0, volumeMinimumIncreasePercent = 5)
+        assertEquals(4, MIN_TREND_TRAINING_DAYS)
+        assertNull(progressionWarning(summary(10, 10, 10), settings, clock))
+        assertEquals("Strength score trend +0 % over 60 days", progressionWarning(summary(10, 10, 10, 10), settings, clock))
     }
 }
