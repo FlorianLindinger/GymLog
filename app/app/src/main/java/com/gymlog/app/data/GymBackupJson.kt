@@ -225,7 +225,7 @@ internal fun GymRepository.importBackupJson(json: String, preserveIds: Boolean) 
             if (changes.length() == 0) addWeightHistory(database, id, item.getDouble("currentWeight"), gymClock.now())
             if (item.has("setWheelValues") && !item.isNull("setWheelValues")) {
                 val wheels = item.getJSONArray("setWheelValues")
-                require(wheels.length() == 5) { "An exercise must have exactly five set-wheel values" }
+                require(wheels.length() in 5..MAX_SET_WHEELS) { "An exercise must have 5 to $MAX_SET_WHEELS set-wheel values" }
                 val values = (0 until wheels.length()).map { wheels.getInt(it) }
                 require(values.all { it >= 0 }) { "Set-wheel values must not be negative" }
                 importedWheels[id] = values.joinToString(",")

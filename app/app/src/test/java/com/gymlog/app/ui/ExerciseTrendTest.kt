@@ -150,4 +150,14 @@ class ExerciseTrendTest {
         assertEquals("120 W", formatMetric(120.0, TrackingMode.WATTS))
         assertEquals("120 W | 20 min", formatTrainingEntry(20.0, TrackingMode.WATTS, 120))
     }
+
+    @Test
+    fun setWheelsGrowOneAtATimeUpToTheMaximum() {
+        assertEquals(listOf(10, 10, 10, 0), visibleSetWheels(listOf(10, 10, 10, 0, 0)))
+        assertEquals(listOf(0), visibleSetWheels(listOf(0, 0, 0, 0, 0)))
+        assertEquals(listOf(8, 0, 6, 0), visibleSetWheels(listOf(8, 0, 6)))
+        assertEquals(List(10) { 5 }, visibleSetWheels(List(12) { 5 }))
+        assertEquals(listOf(9, 8, 0, 0, 0), com.gymlog.app.data.storedSetWheels(listOf(9, 8)))
+        assertEquals(List(7) { 6 }, com.gymlog.app.data.storedSetWheels(List(7) { 6 }))
+    }
 }

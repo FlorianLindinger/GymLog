@@ -445,7 +445,7 @@ private fun SessionMetricsChart(
     showTrend: Boolean,
     window: ChartWindow,
     useOneRepMax: Boolean,
-    height: Dp = 132.dp,
+    height: Dp = 172.dp,
 ) {
     val orderedSets = remember(sets) { sets.sortedBy { it.performedAt } }
     if (orderedSets.isEmpty()) {

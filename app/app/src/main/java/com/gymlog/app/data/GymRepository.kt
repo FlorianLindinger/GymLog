@@ -515,14 +515,14 @@ class GymRepository(context: Context, internal val gymClock: GymClock = GymClock
                 })
             }
         }
-        preferences.edit().putString(setWheelPreference(machineId), reps.take(5).joinToString(",")).apply()
+        preferences.edit().putString(setWheelPreference(machineId), storedSetWheels(reps).joinToString(",")).apply()
     }
 
     private fun loadSetWheelValues(machineId: Long): List<Int>? = preferences
         .getString(setWheelPreference(machineId), null)
         ?.split(',')
         ?.mapNotNull(String::toIntOrNull)
-        ?.takeIf { it.size == 5 }
+        ?.takeIf { it.size in 5..MAX_SET_WHEELS }
 
     internal fun setWheelPreference(machineId: Long): String = "set_wheels_$machineId"
 
@@ -838,3 +838,9 @@ class GymRepository(context: Context, internal val gymClock: GymClock = GymClock
 
 internal const val GYMLOG_DATABASE = "gymlog.db"
 private const val DEFAULT_ACCENT_COLOR = 0xFF64B5F6
+
+/** The set dialog grows one wheel at a time up to this many sets. */
+internal const val MAX_SET_WHEELS = 10
+
+/** Saved wheel layouts keep at least five slots so older backups and settings stay readable. */
+internal fun storedSetWheels(reps: List<Int>): List<Int> = (reps + List(5) { 0 }).take(maxOf(5, minOf(reps.size, MAX_SET_WHEELS)))

@@ -374,7 +374,7 @@ private fun BodyGraph(
     targetColor: Color,
     window: ChartWindow,
     highLowBands: List<TimeBand>,
-    height: Dp = 132.dp,
+    height: Dp = 145.dp,
 ) {
     if (values.isEmpty()) {
         Box(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {

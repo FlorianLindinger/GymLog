@@ -17,12 +17,6 @@
 - Make warnings easy to disable or snooze from the warning itself.
 - Explain somewhere what feeds the exercise order (time frames, trainings, trends); maybe settings for durations/weights, or training counts instead of days.
 
-## Exercise screen & history
-
-- Make Y-axis larger in the exercise plot.
-- Trend numbers inline in the gym overview.
-- What does the 1RM color code in exercise history mean? Maybe red-to-green over 3-month windows. Maybe keep colors within exercise history.
-
 ## Body
 
 - Make the enlarged Body plots nicer; maybe show all data lines.

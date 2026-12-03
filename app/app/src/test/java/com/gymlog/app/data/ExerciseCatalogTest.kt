@@ -168,4 +168,17 @@ class ExerciseCatalogTest {
         assertTrue(ExerciseCatalog.search("Technogym Excite Climb 2").first().sourceUrl!!.contains("excite-climb_"))
         assertTrue(ExerciseCatalog.search("Technogym Artis Climb").first().sourceUrl!!.contains("artis-climb_"))
     }
+
+    @Test
+    fun dualMachinesOfferOneCombinedProfile() {
+        val combined = ExerciseCatalog.search("Dip Klimmzug").first()
+        assertEquals("Assisted Dip & Pull-up Machine", combined.englishName)
+        val strengths = combined.areas.associate { it.area to it.strength }
+        assertEquals(Strength.FULL, strengths[BodyArea.CHEST])
+        assertEquals(Strength.FULL, strengths[BodyArea.UPPER_BACK])
+        assertEquals(Strength.FULL, strengths[BodyArea.TRICEPS])
+        assertEquals(Strength.HALF, strengths[BodyArea.BICEPS])
+        assertEquals(combined.areas.size, combined.areas.map { it.area }.distinct().size)
+        assertEquals("Leg Extension & Leg Curl Machine", ExerciseCatalog.search("Beinstrecker Beinbeuger").first().englishName)
+    }
 }

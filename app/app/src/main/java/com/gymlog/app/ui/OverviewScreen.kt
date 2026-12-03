@@ -61,6 +61,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.NumberPicker
 import com.gymlog.app.RestTimerChoice
 import com.gymlog.app.data.usesResistanceLevel
+import com.gymlog.app.data.MAX_SET_WHEELS
+import com.gymlog.app.data.storedSetWheels
 import com.gymlog.app.data.pendingMetricDirection
 import com.gymlog.app.data.recordedMetric
 import com.gymlog.app.data.TrackingMode
@@ -656,7 +658,13 @@ fun initialWheelReps(summary: MachineSummary, current: List<SetRecord> = current
     val saved = summary.setWheelValues
     val base = if (recorded.isNotEmpty()) saved?.takeIf { it.filter { value -> value > 0 } == recorded } ?: recorded
         else saved ?: listOf(10, 10, 10)
-    return (base.take(5) + List(5) { 0 }).take(5)
+    return storedSetWheels(base)
+}
+
+/** Filled wheels (inner empty ones kept) followed by exactly one empty wheel, capped at MAX_SET_WHEELS. */
+internal fun visibleSetWheels(values: List<Int>): List<Int> {
+    val filled = values.dropLastWhile { it <= 0 }
+    return (filled + 0).take(maxOf(1, minOf(filled.size + 1, MAX_SET_WHEELS)))
 }
 
 @Composable
@@ -671,14 +679,19 @@ fun QuickRepDialog(
     onRestTimerSave: (RestTimerChoice) -> Unit = {},
 ) {
     var rest by remember(restTimer) { mutableStateOf(restTimer) }
-    val slots = maxOf(5, initialReps.size)
-    val reps = remember(initialReps) { mutableStateListOf<Int>().apply { addAll((initialReps + List(5) { 0 }).take(slots)) } }
+    // Show the filled wheels plus one empty wheel; filling the last one adds another (up to MAX_SET_WHEELS).
+    val reps = remember(initialReps) { mutableStateListOf<Int>().apply { addAll(visibleSetWheels(initialReps)) } }
+    fun setWheel(index: Int, value: Int) {
+        reps[index] = value
+        val resized = visibleSetWheels(reps.toList())
+        if (resized != reps.toList()) { reps.clear(); reps.addAll(resized) }
+    }
     // Clearing every wheel would replace today's entry with nothing and bypass the confirmed,
     // undoable delete path, so that case is routed to onDelete instead of onAdd.
     val clearsEntry = reps.none { it > 0 }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (isChange) "Change Sets" else "Log Up to 5 Sets") },
+        title = { Text(if (isChange) "Change Sets" else "Log Sets") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -693,7 +706,7 @@ fun QuickRepDialog(
                                         displayedValues = arrayOf("None") + (1..maxValue).map(Int::toString)
                                         wrapSelectorWheel = true
                                         value = reps[index]
-                                        setOnValueChangedListener { _, _, newValue -> reps[index] = newValue }
+                                        setOnValueChangedListener { _, _, newValue -> setWheel(index, newValue) }
                                     }
                                 },
                                 update = { if (it.value != reps[index]) it.value = reps[index] },

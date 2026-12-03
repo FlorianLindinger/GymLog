@@ -245,6 +245,28 @@ internal object ExerciseCatalog {
         entry("Machine Gripper", "Griffkraftmaschine", machine, profile("FOREARMS"), "Handgripper; Grip Machine")
         entry("Neck Training Machine", "Nacken- und Halsmaschine", machine, profile("TRAPS"), "4-Way Neck; Halsmuskulatur; Neck Flexion")
         entry("Standing Machine Press", "Stehendes Drücken an der Maschine", machine, profile("CHEST SHOULDERS", "TRICEPS", "CORE QUADS GLUTES"), "Ground Base Jammer")
+        // Dual-function machines (e.g. Technogym Dip/Chin Assist) are often logged as one exercise: offer one
+        // combined profile that keeps the higher intensity of either movement for every region.
+        fun combined(en: String, de: String, aliases: String, vararg movements: String) {
+            val parts = movements.map { name -> first { it.englishName == name } }
+            val areas = parts.flatMap { it.areas }.groupBy { it.area }.values.map { same -> same.maxBy { it.intensity } }
+            add(ExerciseTemplate(en, de, machine, areas, aliases))
+        }
+        combined("Assisted Dip & Pull-up Machine", "Dip- und Klimmzugmaschine",
+            "Dip Chin Assist; Dip/Chin; Dip Klimmzug; Klimmzug Dip; Dipmaschine Klimmzugmaschine; Gravitron kombiniert",
+            "Assisted Dip", "Assisted Pull-up")
+        combined("Leg Extension & Leg Curl Machine", "Beinstrecker und Beinbeuger",
+            "Leg Extension/Curl; Beinstrecker Beinbeuger kombiniert; Leg Ext Curl", "Leg Extension", "Seated Leg Curl")
+        combined("Hip Adduction & Abduction Machine", "Adduktoren- und Abduktorenmaschine",
+            "Inner Outer Thigh; Adduktoren Abduktoren; Adductor/Abductor; Abduktoren Adduktoren", "Hip Adduction Machine", "Hip Abduction Machine")
+        combined("Pec Deck & Reverse Fly Machine", "Butterfly und Butterfly Reverse",
+            "Pec Fly/Rear Delt; Butterfly Reverse kombiniert; Pectoral Rear Delt", "Pec Deck", "Reverse Pec Deck")
+        combined("Biceps & Triceps Machine", "Bizeps- und Trizepsmaschine",
+            "Arm Curl/Extension; Bizeps Trizeps; Biceps/Triceps", "Biceps Curl Machine", "Triceps Extension Machine")
+        combined("Abdominal & Back Extension Machine", "Bauch- und Rückenmaschine",
+            "Ab/Back; Abdominal/Lower Back; Bauch Rücken kombiniert", "Abdominal Crunch Machine", "Back Extension Machine")
+        combined("Lat Pulldown & Seated Row Machine", "Latzug und Rudern",
+            "Lat/Row; Lat Pulldown/Low Row; Latzug Rudern kombiniert", "Lat Pulldown", "Seated Row Machine")
         addAll(ManufacturerEquipment.templates(toList()))
     }
 
