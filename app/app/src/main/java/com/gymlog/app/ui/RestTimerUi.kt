@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.gymlog.app.REST_MAX_MINUTES
 import com.gymlog.app.REST_MIN_MINUTES
@@ -33,7 +35,8 @@ import androidx.lifecycle.compose.currentStateAsState
 
 /**
  * Rest timer inside the set dialog, next to the wheels: choose minutes (remembered per exercise) and press
- * Start. While it runs, the row shows the countdown and a Stop button instead.
+ * play (start). While it runs, the row shows the countdown and a stop button instead; it beeps at the end
+ * only when headphones are connected.
  */
 @Composable
 internal fun RestTimerRow(machineId: Long) {
@@ -46,7 +49,8 @@ internal fun RestTimerRow(machineId: Long) {
         if (remaining > 0L) {
             Text("Rest ${formatRestRemaining(remaining)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
-            OutlinedButton(onClick = { RestTimer.cancel(context, machineId) }) { Text("Stop") }
+            FilledTonalIconButton(onClick = { RestTimer.cancel(context, machineId) },
+                modifier = Modifier.semantics { contentDescription = "Stop rest timer" }) { Text("■") }
         } else {
             Text("Rest", Modifier.padding(end = 2.dp), style = MaterialTheme.typography.labelLarge)
             TextButton(onClick = { minutes = clampRestMinutes(minutes - 1); RestTimer.saveMinutes(context, machineId, minutes) },
@@ -55,11 +59,10 @@ internal fun RestTimerRow(machineId: Long) {
             TextButton(onClick = { minutes = clampRestMinutes(minutes + 1); RestTimer.saveMinutes(context, machineId, minutes) },
                 enabled = minutes < REST_MAX_MINUTES) { Text("+") }
             Box(Modifier.weight(1f))
-            Button(onClick = { RestTimer.start(context, machineId, minutes) }) { Text("Start timer") }
+            FilledIconButton(onClick = { RestTimer.start(context, machineId, minutes) },
+                modifier = Modifier.semantics { contentDescription = "Start rest timer" }) { Text("▶") }
         }
     }
-    Text("Beeps at the end when headphones are connected.", style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Remaining milliseconds until [endAt], updated each second while the app is visible (0 once ended). */
