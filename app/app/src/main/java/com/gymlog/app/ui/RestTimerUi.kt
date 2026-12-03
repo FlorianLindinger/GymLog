@@ -67,14 +67,11 @@ internal fun rememberRestTimer(machineId: Long, name: String): Pair<RestTimerCho
     }
 }
 
-/** Running countdown for one exercise; tap to cancel. Shows nothing when no timer runs. */
+/** Remaining milliseconds until [endAt], updated each second while the app is visible (0 once ended). */
 @Composable
-internal fun RestTimerBadge(machineId: Long, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val ends by remember { RestTimer.ends(context) }.collectAsState()
-    val endAt = ends[machineId] ?: return
+private fun rememberRestRemaining(endAt: Long): Long {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    // Tick only while the app is visible; the alarm, not this badge, alerts in the background.
+    // Tick only while the app is visible; the alarm, not the countdown, alerts in the background.
     val lifecycleState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val visible = lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
     LaunchedEffect(endAt, visible) {
@@ -85,11 +82,46 @@ internal fun RestTimerBadge(machineId: Long, modifier: Modifier = Modifier) {
             delay(1_000L - (endAt - now) % 1_000L)
         }
     }
-    if (now >= endAt) return
+    return (endAt - now).coerceAtLeast(0L)
+}
+
+/** Running countdown for one exercise; tap to cancel. Shows nothing when no timer runs. */
+@Composable
+internal fun RestTimerBadge(machineId: Long, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val ends by remember { RestTimer.ends(context) }.collectAsState()
+    val endAt = ends[machineId] ?: return
+    val remaining = rememberRestRemaining(endAt)
+    if (remaining <= 0L) return
     Text(
-        "Rest ${formatRestRemaining(endAt - now)} ✕",
+        "Rest ${formatRestRemaining(remaining)} ✕",
         modifier = modifier.clickable { RestTimer.cancel(context, machineId) }.padding(horizontal = 8.dp, vertical = 2.dp),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.tertiary,
     )
+}
+
+/** The rest timer that ends first, keyed by exercise id; null when none runs. */
+@Composable
+internal fun nextRestTimer(): Pair<Long, Long>? {
+    val context = LocalContext.current
+    val ends by remember { RestTimer.ends(context) }.collectAsState()
+    return ends.minByOrNull { it.value }?.toPair()
+}
+
+/** Banner version: large countdown with the exercise name; tap to cancel. */
+@Composable
+internal fun BannerRestTimer(machineId: Long, endAt: Long, name: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val remaining = rememberRestRemaining(endAt)
+    if (remaining <= 0L) return
+    androidx.compose.foundation.layout.Column(
+        modifier.clickable { RestTimer.cancel(context, machineId) }.padding(horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text("Rest ${formatRestRemaining(remaining)} ✕", style = MaterialTheme.typography.titleSmall,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+        Text(name, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    }
 }

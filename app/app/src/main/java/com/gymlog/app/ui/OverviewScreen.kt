@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -303,7 +304,12 @@ private fun TrainingDurationCard(machines: List<MachineSummary>, activePlanName:
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Text(
+            // A running rest timer takes the place of the exercise count.
+            val rest = nextRestTimer()
+            val restName = rest?.let { (id, _) -> machines.firstOrNull { it.machine.id == id }?.machine?.name }
+            if (rest != null && restName != null && rest.second > now) {
+                BannerRestTimer(rest.first, rest.second, restName, Modifier.widthIn(max = 140.dp))
+            } else Text(
                 "$completedExercises/${machines.size} exercises",
                 modifier = Modifier.padding(horizontal = 8.dp),
                 style = MaterialTheme.typography.labelSmall,
