@@ -30,6 +30,7 @@ import com.gymlog.app.RestTimer
 import com.gymlog.app.RestTimerChoice
 import com.gymlog.app.formatRestRemaining
 import kotlinx.coroutines.delay
+import androidx.lifecycle.compose.currentStateAsState
 
 /** Offer row inside the set dialog: on/off plus whole minutes, remembered per exercise by the caller. */
 @Composable
@@ -73,8 +74,12 @@ internal fun RestTimerBadge(machineId: Long, modifier: Modifier = Modifier) {
     val ends by remember { RestTimer.ends(context) }.collectAsState()
     val endAt = ends[machineId] ?: return
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(endAt) {
-        while (true) {
+    // Tick only while the app is visible; the alarm, not this badge, alerts in the background.
+    val lifecycleState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val visible = lifecycleState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+    LaunchedEffect(endAt, visible) {
+        now = System.currentTimeMillis()
+        while (visible) {
             now = System.currentTimeMillis()
             if (now >= endAt) break
             delay(1_000L - (endAt - now) % 1_000L)

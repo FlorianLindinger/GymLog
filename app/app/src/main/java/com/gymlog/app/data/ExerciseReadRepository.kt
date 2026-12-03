@@ -7,6 +7,7 @@ internal class ExerciseReadRepository(
     private val database: () -> SQLiteDatabase,
     private val now: () -> Long,
     private val setWheelValues: (Long) -> List<Int>?,
+    private val warningsPausedUntil: (Long) -> Long? = { null },
 ) {
     fun loadForPlan(planId: Long): List<MachineSummary> = load(planId, null, null)
 
@@ -60,7 +61,7 @@ internal class ExerciseReadRepository(
         }
         return machines.map { machine ->
             MachineSummary(machine, areas[machine.id].orEmpty(), sets[machine.id].orEmpty(), weights[machine.id].orEmpty(), counts[machine.id] ?: 0,
-                if (since == null) setWheelValues(machine.id) else null)
+                if (since == null) setWheelValues(machine.id) else null, warningsPausedUntil(machine.id))
         }
     }
 }

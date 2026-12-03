@@ -9,6 +9,9 @@ Notable changes to GymLog are recorded here. Planned work belongs in `docs/TODO.
 - Add a per-exercise rest timer to the set dialog: a switch plus whole minutes (1-15), both remembered per exercise. Saving sets starts it; the exercise card and details show the countdown, tap it to cancel. When it ends the phone vibrates once lightly, turns the screen on and posts a "Rest over" notification, which watch companion apps (such as Huawei Health) can forward so the watch vibrates. Uses exact alarms, so it works with the app closed or the screen off.
 - Recent Entries in exercise details scroll inside their card (about six entries tall) instead of stretching the whole page.
 - Replace the outlined Strength score chart label with a plain label and a small "?" that opens the explanation.
+- Exercise warnings have quick actions on the warning card in exercise details: Pause 1 wk, Pause 4 wk (shown as "Warnings paused until ..." with Resume) and Turn off (custom settings with all warnings disabled; re-enable in Progress Warnings). Pauses are local and not part of backups.
+- Body plots mark the latest value as an all-time high/low, or otherwise as the high/low of the shown range.
+- Power: the rest-timer countdown only ticks while the app is visible (the alarm still fires in the background); Stats caches more of its calculations.
 - The set dialog shows the filled wheels plus one empty wheel and adds another as soon as the last one is filled (up to 10 sets) instead of a fixed five. Saved wheel layouts and backups accept 5-10 values.
 - Exercise catalog offers combined profiles for dual-function machines, such as Dip/Klimmzug (Technogym Dip/Chin Assist), leg extension/curl, adductor/abductor, pec fly/rear delt, biceps/triceps, ab/back and lat pulldown/row. Each keeps the higher intensity of either movement per region.
 - Exercise detail charts are 30 % taller; Body plots are 10 % taller.

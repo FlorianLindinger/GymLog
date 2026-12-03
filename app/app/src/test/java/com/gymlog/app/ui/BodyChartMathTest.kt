@@ -245,4 +245,19 @@ class BodyChartMathTest {
         assertEquals(5, days.size)
         assertTrue(days.zipWithNext().any { (a, b) -> b.timestamp - a.timestamp == 25L * 60 * 60 * 1000 })
     }
+
+    @Test
+    fun latestBodyValueIsMarkedAsAllTimeOrShownRangeRecord() {
+        fun m(value: Double, day: Long) = BodyMeasurement(BodyMetric.WEIGHT, value, day * 86_400_000L, "test")
+        val all = listOf(m(90.0, 1), m(80.0, 2), m(85.0, 3), m(82.0, 4))
+        assertEquals(null, latestBodyExtreme(all, all))
+        assertEquals(BodyExtreme.WINDOW_LOW, latestBodyExtreme(all, all.drop(2)))
+        val low = all + m(79.0, 5)
+        assertEquals(BodyExtreme.ALL_TIME_LOW, latestBodyExtreme(low, low.takeLast(2)))
+        val high = all + m(95.0, 5)
+        assertEquals(BodyExtreme.ALL_TIME_HIGH, latestBodyExtreme(high, high))
+        assertEquals(null, latestBodyExtreme(listOf(m(80.0, 1)), listOf(m(80.0, 1))))
+        val flat = listOf(m(80.0, 1), m(80.0, 2))
+        assertEquals(null, latestBodyExtreme(flat, flat))
+    }
 }

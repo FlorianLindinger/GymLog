@@ -70,6 +70,7 @@ import com.gymlog.app.data.AreaAssignment
 import com.gymlog.app.data.BodyArea
 import com.gymlog.app.data.GymRepository
 import com.gymlog.app.data.MachineSummary
+import com.gymlog.app.data.ProgressionSettings
 import com.gymlog.app.data.SetRecord
 import java.time.Duration
 import java.time.Instant
@@ -133,8 +134,27 @@ fun DetailScreen(
     ) {
         progressionWarning(summary, repository.loadProgressionSettings())?.let { warning ->
             Card(Modifier.fillMaxWidth().clickable { showWarningSettings = true }) {
-                Text(warning, Modifier.padding(10.dp), color = MaterialTheme.colorScheme.error,
+                Text(warning, Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp), color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                // Quick actions so a known or accepted warning does not need the settings dialog.
+                Row(Modifier.padding(horizontal = 2.dp)) {
+                    listOf("Pause 1 wk" to 7L, "Pause 4 wk" to 28L).forEach { (label, days) ->
+                        TextButton(onClick = { write { repository.pauseExerciseWarnings(machine.id, System.currentTimeMillis() + days * 86_400_000L) } },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text(label, style = MaterialTheme.typography.labelSmall) }
+                    }
+                    TextButton(onClick = { write { repository.saveExerciseProgressionSettings(machine.id,
+                        ProgressionSettings(staleDays = 0, volumeWindowDays = 0, volumeMinimumIncreasePercent = 0)) } },
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) { Text("Turn off", style = MaterialTheme.typography.labelSmall) }
+                }
+            }
+        }
+        summary.warningsPausedUntil?.let { until ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Warnings paused until ${formatTimestamp(until)}", Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { write { repository.pauseExerciseWarnings(machine.id, null) } }) {
+                    Text("Resume", style = MaterialTheme.typography.labelSmall)
+                }
             }
         }
         if (machine.notes.isNotBlank()) {

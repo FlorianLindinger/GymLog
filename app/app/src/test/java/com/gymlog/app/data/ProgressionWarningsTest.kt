@@ -206,4 +206,13 @@ class ProgressionWarningsTest {
         assertNull(progressionWarning(summary(10, 10, 10), settings, clock))
         assertEquals("Strength score trend +0 % over 60 days", progressionWarning(summary(10, 10, 10, 10), settings, clock))
     }
+
+    @Test
+    fun pausedWarningsStayHiddenUntilThePauseEnds() {
+        val exercise = summary(10)
+        val settings = ProgressionSettings(staleDays = 28, volumeMinimumIncreasePercent = 0)
+        assertEquals("28 days no kg increase", progressionWarning(exercise, settings, clock))
+        assertNull(progressionWarning(exercise.copy(warningsPausedUntil = clock.now() + 1), settings, clock))
+        assertEquals("28 days no kg increase", progressionWarning(exercise.copy(warningsPausedUntil = clock.now()), settings, clock))
+    }
 }

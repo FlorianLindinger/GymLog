@@ -257,6 +257,7 @@ private fun BodyMetricCard(
         else BodyFit(0.0, intervalValues.lastOrNull()?.value ?: 0.0)
     }
     val latest = sorted.lastOrNull()
+    val extreme = remember(sorted, intervalValues) { latestBodyExtreme(sorted, intervalValues) }
     val targetEta = effective.target?.takeIf { effective.targetEnabled }?.let { target ->
         ((target - fit.fittedLast) / fit.slopePerDay).takeIf {
             intervalValues.size >= 2 && fit.slopePerDay != 0.0 && it >= 0.0
@@ -295,6 +296,10 @@ private fun BodyMetricCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                     )
+                    extreme?.let {
+                        Text(it.label, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                            color = if (it.allTime) Color(0xFFCE93D8) else Color(0xFFFF8A65))
+                    }
                 }
                 if (effective.showFit && intervalValues.size >= 2) {
                     Text(
@@ -497,3 +502,27 @@ internal fun formatBodyValue(value: Double): String =
 
 internal const val DAY_MILLIS = 24L * 60L * 60L * 1000L
 
+/** Whether the newest measurement is a record; all-time wins over the shown range. */
+internal enum class BodyExtreme(val label: String, val allTime: Boolean) {
+    ALL_TIME_HIGH("▲ All-time high", true), ALL_TIME_LOW("▼ All-time low", true),
+    WINDOW_HIGH("▲ High in shown range", false), WINDOW_LOW("▼ Low in shown range", false),
+}
+
+/** [all] sorted by time; [shown] the measurements inside the visible plot window. Ties count as a record. */
+internal fun latestBodyExtreme(all: List<BodyMeasurement>, shown: List<BodyMeasurement>): BodyExtreme? {
+    val latest = all.lastOrNull() ?: return null
+    fun extreme(values: List<BodyMeasurement>, high: BodyExtreme, low: BodyExtreme): BodyExtreme? {
+        val others = values.filter { it !== latest }
+        if (others.isEmpty() || latest !in values) return null
+        val isHigh = latest.value >= others.maxOf { it.value }
+        val isLow = latest.value <= others.minOf { it.value }
+        return when {
+            isHigh && isLow -> null // all equal: nothing to report
+            isHigh -> high
+            isLow -> low
+            else -> null
+        }
+    }
+    return extreme(all, BodyExtreme.ALL_TIME_HIGH, BodyExtreme.ALL_TIME_LOW)
+        ?: extreme(shown, BodyExtreme.WINDOW_HIGH, BodyExtreme.WINDOW_LOW)
+}

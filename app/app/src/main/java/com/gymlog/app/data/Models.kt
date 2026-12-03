@@ -111,6 +111,8 @@ data class MachineSummary(
     val weightChanges: List<WeightChange>,
     val setsLast30Days: Int,
     val setWheelValues: List<Int>? = null,
+    /** Progress warnings are hidden until this time (local, not backed up). */
+    val warningsPausedUntil: Long? = null,
 )
 
 fun MachineSummary.recordedMetric(set: SetRecord): Double =

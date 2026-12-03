@@ -19,6 +19,7 @@ internal fun progressionWarningReasons(
     clock: GymClock = GymClock(),
     minTrendDays: Int = MIN_TREND_TRAINING_DAYS,
 ): List<String> {
+    if (summary.warningsPausedUntil?.let { clock.now() < it } == true) return emptyList()
     val effective = summary.machine.progressionSettings ?: settings
     if (summary.machine.trackingMode != TrackingMode.WEIGHT || summary.recentSets.isEmpty()) return emptyList()
     val reference = summary.weightIncreases().maxOfOrNull { it.changedAt }

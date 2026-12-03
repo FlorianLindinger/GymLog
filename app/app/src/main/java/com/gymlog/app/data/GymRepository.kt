@@ -14,7 +14,7 @@ class GymRepository(context: Context, internal val gymClock: GymClock = GymClock
     internal var db = GymDatabase(appContext)
         private set
     internal val preferences = appContext.getSharedPreferences(GYMLOG_PREFERENCES, Context.MODE_PRIVATE)
-    private val exerciseReads by lazy { ExerciseReadRepository({ db.readableDatabase }, gymClock::now, ::loadSetWheelValues) }
+    private val exerciseReads by lazy { ExerciseReadRepository({ db.readableDatabase }, gymClock::now, ::loadSetWheelValues, ::warningsPausedUntil) }
 
     fun createFreshDatabase() {
         runCatching { db.close() }
@@ -107,6 +107,14 @@ class GymRepository(context: Context, internal val gymClock: GymClock = GymClock
             .putBoolean("progress_use_one_rep_max", settings.useOneRepMax)
             .apply()
     }
+
+    /** Pause one exercise's progress warnings until [until]; null resumes them. */
+    fun pauseExerciseWarnings(id: Long, until: Long?) {
+        preferences.edit().apply { if (until == null) remove("warnings_paused_$id") else putLong("warnings_paused_$id", until) }.apply()
+    }
+
+    private fun warningsPausedUntil(id: Long): Long? =
+        preferences.getLong("warnings_paused_$id", 0L).takeIf { it > gymClock.now() }
 
     fun saveExerciseProgressionSettings(id: Long, settings: ProgressionSettings?) {
         db.writableDatabase.update("machines", ContentValues().apply {

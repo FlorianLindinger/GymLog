@@ -157,9 +157,9 @@ internal fun StatsScreen(
     val periodWeeks = (period.days / 7.0).coerceAtLeast(1.0)
     val current = snapshot.current
     val previous = snapshot.previous
-    val weightMachines = filteredMachines.filter { it.machine.trackingMode == TrackingMode.WEIGHT }
+    val weightMachines = remember(filteredMachines) { filteredMachines.filter { it.machine.trackingMode == TrackingMode.WEIGHT } }
     val allIncreases = remember(weightMachines) { weightMachines.flatMap { it.weightIncreases() } }
-    val increases = allIncreases.filter { it.changedAt in periodStart..periodEnd }
+    val increases = remember(allIncreases, periodStart, periodEnd) { allIncreases.filter { it.changedAt in periodStart..periodEnd } }
     val ranked = remember(snapshot.exercises, ranking, query) {
         val matches = snapshot.exercises.filter { it.summary.machine.name.contains(query, ignoreCase = true) }
         when (ranking) {
@@ -173,7 +173,7 @@ internal fun StatsScreen(
     val allTrainingDates = remember(history, visibleIds) {
         history.filter { it.machineId in visibleIds }.map { trainingDate(it.performedAt, zone) }.distinct().sorted()
     }
-    val periodGaps = trainingGaps(current.trainings.map { it.date })
+    val periodGaps = remember(current) { trainingGaps(current.trainings.map { it.date }) }
     fun ask(title: String, text: String): () -> Unit = { help = title to text }
 
     LazyColumn(modifier.fillMaxSize(), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -236,7 +236,7 @@ internal fun StatsScreen(
         item {
             StatsSection(15, "Gym hours per week (2-week average)", ask("Gym hours per week",
                 "Recorded training time per Monday-Sunday week, averaged with the previous week to smooth out single heavy or light weeks.")) {
-                DashboardPlot(weeklyHoursMovingAverage(current.trainings, zone), window)
+                DashboardPlot(remember(current, zone) { weeklyHoursMovingAverage(current.trainings, zone) }, window)
             }
         }
         item {
