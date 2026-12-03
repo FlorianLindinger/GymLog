@@ -19,22 +19,23 @@ class BodyChartMathTest {
         val resolved = resolveBodySettings(local, global)
         assertTrue(resolved.targetEnabled && resolved.showTargetLower && !resolved.showGoal && !resolved.showTargetUpper)
         assertTrue(!resolved.showFit && !resolved.showRawData && resolved.showAllTimeHigh && resolved.showHistoryLow)
-        assertEquals(listOf(78.0), bodyTargetBand(resolved, androidx.compose.ui.graphics.Color.Green)!!.visibleValues())
+        assertEquals(listOf(78.0), bodyTargetBand(resolved, androidx.compose.ui.graphics.Color.Green)!!.axisValues())
         assertTrue(!resolveBodySettings(local, global.copy(showHistoryLow = false)).showHistoryLow)
         assertTrue(local.visibility["showHistoryLow"] == BodyVisibility.FOLLOW_GLOBAL)
     }
     @Test
-    fun targetLimitsCanEachBeHiddenWithoutAffectingTheGoal() {
+    fun targetSwitchesOnlyControlTheYRangeWhileTheBandIsAlwaysDrawn() {
         val settings = BodyChartSettings(target = 80.0, acceptance = 2.0, targetEnabled = true)
         fun band(value: BodyChartSettings) = bodyTargetBand(value, androidx.compose.ui.graphics.Color.Green)!!
-        assertEquals(listOf(78.0, 80.0, 82.0), band(settings).visibleValues())
-        assertEquals(listOf(78.0, 80.0), band(settings.copy(showTargetUpper = false)).visibleValues())
-        assertEquals(listOf(80.0, 82.0), band(settings.copy(showTargetLower = false)).visibleValues())
-        assertEquals(listOf(80.0), band(settings.copy(showTargetLower = false, showTargetUpper = false)).visibleValues())
-        assertTrue(band(settings).showBoundaries)
+        assertEquals(listOf(78.0, 80.0, 82.0), band(settings).axisValues())
+        assertEquals(listOf(78.0, 80.0), band(settings.copy(showTargetUpper = false)).axisValues())
+        assertEquals(listOf(80.0, 82.0), band(settings.copy(showTargetLower = false)).axisValues())
+        val noneInRange = band(settings.copy(showGoal = false, showTargetLower = false, showTargetUpper = false))
+        assertEquals(emptyList<Double>(), noneInRange.axisValues())
+        assertTrue(noneInRange.showCenter && noneInRange.showLower && noneInRange.showUpper && noneInRange.showBoundaries)
         assertEquals(null, bodyTargetBand(settings.copy(targetEnabled = false), androidx.compose.ui.graphics.Color.Green))
         assertEquals(null, bodyTargetBand(settings.copy(target = null), androidx.compose.ui.graphics.Color.Green))
-        assertEquals(listOf(80.0, 80.0, 80.0), band(settings.copy(acceptance = null)).visibleValues())
+        assertEquals(listOf(80.0, 80.0, 80.0), band(settings.copy(acceptance = null)).axisValues())
     }
 
     @Test

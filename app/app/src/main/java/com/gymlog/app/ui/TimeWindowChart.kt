@@ -65,11 +65,14 @@ internal data class TimeBand(
     val center: Double, val tolerance: Double, val color: Color, val dashed: Boolean = false,
     val showLower: Boolean = true, val showUpper: Boolean = true, val showBoundaries: Boolean = false,
     val showCenter: Boolean = true,
+    // Which drawn values may extend the automatic Y range. A drawn value that is excluded here is still
+    // painted when it falls inside the range set by the data and other values, and clipped otherwise.
+    val axisLower: Boolean = showLower, val axisCenter: Boolean = showCenter, val axisUpper: Boolean = showUpper,
 ) {
-    fun visibleValues(): List<Double> = buildList {
-        if (showLower) add(center - tolerance)
-        if (showCenter) add(center)
-        if (showUpper) add(center + tolerance)
+    fun axisValues(): List<Double> = buildList {
+        if (showLower && axisLower) add(center - tolerance)
+        if (showCenter && axisCenter) add(center)
+        if (showUpper && axisUpper) add(center + tolerance)
     }
 }
 
@@ -328,7 +331,7 @@ internal fun TimeWindowChart(
     fun visibleValues(axis: PlotAxis) = visibleSeries.filter { it.axis == axis }
         .flatMap { it.points }
         .map(TimeValue::value)
-    val bandValues = remember(bands) { bands.flatMap { it.visibleValues() } }
+    val bandValues = remember(bands) { bands.flatMap { it.axisValues() } }
     val leftRange = remember(visibleSeries, bandValues, compactYAxis, yMin, yMax) { chartAxisRange(visibleValues(PlotAxis.LEFT) + bandValues, compactYAxis, yMin, yMax) }
     val rightRange = remember(visibleSeries, sortedSeries, matchWeightSteps) {
         val values = visibleValues(PlotAxis.RIGHT)

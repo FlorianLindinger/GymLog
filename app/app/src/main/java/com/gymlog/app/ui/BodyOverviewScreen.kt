@@ -509,7 +509,7 @@ private fun BodyMetricCard(
             }
             if (summary.isNotEmpty()) Text(summary,
                 style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (effective.targetEnabled && effective.showGoal && effective.target != null) {
+            if (effective.targetEnabled && effective.target != null) {
                 Text(
                     "Target: ${formatBodyValue(effective.target)}" +
                         (effective.acceptance?.let { "±${formatBodyValue(it)}" } ?: "") + " ${metric.unit}" +
@@ -635,9 +635,11 @@ private fun BodyGraph(
 }
 
 internal fun bodyTargetBand(settings: BodyChartSettings, color: Color): TimeBand? =
-    settings.target?.takeIf { settings.targetEnabled && (settings.showGoal || settings.showTargetLower || settings.showTargetUpper) }?.let { target ->
-        TimeBand(target, settings.acceptance ?: 0.0, color,
-            showLower = settings.showTargetLower, showUpper = settings.showTargetUpper, showBoundaries = true, showCenter = settings.showGoal)
+    // The whole target band is always drawn when targets are on; the goal/limit switches only decide
+    // whether each value extends the automatic Y range.
+    settings.target?.takeIf { settings.targetEnabled }?.let { target ->
+        TimeBand(target, settings.acceptance ?: 0.0, color, showBoundaries = true,
+            axisLower = settings.showTargetLower, axisCenter = settings.showGoal, axisUpper = settings.showTargetUpper)
     }
 
 @Composable
@@ -988,10 +990,11 @@ private fun BodyChartSettingsDialog(
                         SettingCheck("Show targets", draft.targetEnabled) { draft = draft.copy(targetEnabled = it) }
                         BodySettingsHint("Controls visibility for plots that follow this setting. Target values remain specific to each plot.")
                     } else BodyTargetFields(metric!!, draft) { draft = it }
-                    visibility("Show goal", "showGoal", draft.showGoal, draft.globalTarget) { draft = draft.copy(showGoal = it) }
+                    BodySettingsHint("The target band is always drawn where it fits the Y-axis. These switches decide which values the Y-axis stretches to include.")
+                    visibility("Fit Y-axis to goal", "showGoal", draft.showGoal, draft.globalTarget) { draft = draft.copy(showGoal = it) }
                     run {
-                        visibility("Show goal - acceptance", "showTargetLower", draft.showTargetLower, draft.globalTarget) { draft = draft.copy(showTargetLower = it) }
-                        visibility("Show goal + acceptance", "showTargetUpper", draft.showTargetUpper, draft.globalTarget) { draft = draft.copy(showTargetUpper = it) }
+                        visibility("Fit Y-axis to goal - acceptance", "showTargetLower", draft.showTargetLower, draft.globalTarget) { draft = draft.copy(showTargetLower = it) }
+                        visibility("Fit Y-axis to goal + acceptance", "showTargetUpper", draft.showTargetUpper, draft.globalTarget) { draft = draft.copy(showTargetUpper = it) }
                     }
                 }
             }

@@ -6,6 +6,7 @@ Notable changes to GymLog are recorded here. Planned work belongs in `docs/TODO.
 
 ### Changed
 
+- Always draw the Body goal and full acceptance band when targets are on, clipped to the visible Y range. The goal, goal - acceptance and goal + acceptance switches (now labeled Fit Y-axis to ...) only decide whether the automatic Y-axis stretches to include each value. The target text above the plot shows whenever targets are on.
 - Always offer ranked starting profiles for weak exercise-name matches, labeled as potentially weak suggestions.
 - Add compact L/M/H and editable percentage controls for body regions. Scale preset Core/abs values by 50% and draw proportionally wider markers; preserve existing profiles without a hidden Core multiplier. Keep custom percentages in storage, plan files, duplication, and backups.
 - Add 40% fatigue per exercise from yesterday, 20% from two days ago and 10% from three days ago, independent of order and counted once per exercise per training day. The three percentages are editable in Exercise Order and included in backups.

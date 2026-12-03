@@ -87,6 +87,29 @@ try {
     $failed = $false
     try { Send-ApkViaGoogleDrive (Join-Path $root 'missing.apk') $folder } catch { $failed = $true }
     if (-not $failed) { throw 'Missing source must fail.' }
+
+    # Simulated Google Drive virtual root (like G:\ with a "My Drive" entry); real drive roots cannot be faked.
+    $driveRoot = Join-Path $root 'virtual drive root'
+    $myDrive = Join-Path $driveRoot 'My Drive'
+    New-Item -ItemType Directory -Path $myDrive -Force | Out-Null
+    $script:FakeDriveRoot = [IO.Path]::GetFullPath($driveRoot)
+    function Test-PathIsDriveRoot([string]$Folder) { return [IO.Path]::GetFullPath($Folder) -eq $script:FakeDriveRoot }
+    $env:GYMLOG_DRIVE_FOLDER = ''
+    $failed = $false
+    try { Select-GoogleDriveFolder $driveRoot } catch { $failed = "$_" -like '*Google Drive root*' }
+    if (-not $failed -or [IO.File]::ReadAllText((Get-GoogleDriveSettingsPath)) -eq $driveRoot) {
+        throw 'Choosing the virtual Drive root must fail clearly and must not be remembered.'
+    }
+    $failed = $false
+    try { Send-ApkViaGoogleDrive $apk $driveRoot } catch { $failed = "$_" -like "*$myDrive*" }
+    if (-not $failed) { throw 'Sending to the virtual Drive root must fail and name the My Drive folder.' }
+    [IO.File]::WriteAllText((Get-GoogleDriveSettingsPath), $driveRoot)
+    $script:FolderAction = 'Use'
+    $promptsBefore = $script:Prompts
+    $chosen = Select-GoogleDriveFolder 3>$null
+    if ($chosen -ne $myDrive -or $script:Prompts -ne $promptsBefore + 1) {
+        throw 'A saved virtual Drive root must be replaced by its My Drive folder.'
+    }
 } finally {
     $env:GYMLOG_DRIVE_FOLDER = $savedFolder
     $resolved = [IO.Path]::GetFullPath($root)
@@ -94,4 +117,4 @@ try {
     if (-not $resolved.StartsWith($temp, [StringComparison]::OrdinalIgnoreCase) -or (Split-Path $resolved -Leaf) -notlike 'gymlog-drive-tests-*') { throw 'Unsafe fixture cleanup path' }
     if (Test-Path -LiteralPath $resolved) { Remove-Item -LiteralPath $resolved -Recurse -Force }
 }
-Write-Output 'PASS: remembered Drive folders reused without a dialog, GUI preselection/change/cancel, sequential APK versions, binary copies and missing-path failures; only temporary files and mocked dialogs used.'
+Write-Output 'PASS: remembered Drive folders reused without a dialog, GUI preselection/change/cancel, sequential APK versions, binary copies, rejected virtual Drive roots and missing-path failures; only temporary files and mocked dialogs used.'
