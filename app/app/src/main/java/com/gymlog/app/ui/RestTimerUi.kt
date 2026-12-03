@@ -1,9 +1,5 @@
 package com.gymlog.app.ui
 
-import android.Manifest
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -45,25 +41,18 @@ internal fun RestTimerRow(choice: RestTimerChoice, onChange: (RestTimerChoice) -
         TextButton(onClick = { onChange(choice.copy(minutes = choice.minutes + 1, enabled = true)) },
             enabled = choice.minutes < REST_MAX_MINUTES) { Text("+") }
     }
+    Text("Beeps at the end when headphones are connected.", style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
-/**
- * Returns the remembered choice for an exercise and a saver that stores it and, when enabled, starts the
- * timer. The first start asks for notification permission (needed for the watch); the timer runs either way.
- */
+/** Returns the remembered choice for an exercise and a saver that stores it and, when enabled, starts the timer. */
 @Composable
-internal fun rememberRestTimer(machineId: Long, name: String): Pair<RestTimerChoice, (RestTimerChoice) -> Unit> {
+internal fun rememberRestTimer(machineId: Long): Pair<RestTimerChoice, (RestTimerChoice) -> Unit> {
     val context = LocalContext.current
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     val choice = remember(machineId) { RestTimer.choice(context, machineId) }
     return choice to { updated ->
         RestTimer.saveChoice(context, machineId, updated)
-        if (updated.enabled) {
-            if (!RestTimer.canNotify(context) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            RestTimer.start(context, machineId, name, updated.minutes)
-        }
+        if (updated.enabled) RestTimer.start(context, machineId, updated.minutes)
     }
 }
 

@@ -12,7 +12,6 @@ Abdominal Crunch is fine for abs; it just doesn't burn the fat over them.
 
 ## Next up
 
-- Test watch vibration
 - Stats: pick which numbered cards to keep/change in the merged Stats screen.
 - Check colors aren't too yellow/orange/red (and green). Ask AI for a fatigue weighting curve.
 

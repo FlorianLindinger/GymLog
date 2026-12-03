@@ -6,7 +6,7 @@ Notable changes to GymLog are recorded here. Planned work belongs in `docs/TODO.
 
 ### Changed
 
-- Add a per-exercise rest timer to the set dialog: a switch plus whole minutes (1-15), both remembered per exercise. Saving sets starts it; the exercise card and details show the countdown, tap it to cancel. When it ends the phone vibrates once lightly, turns the screen on and posts a "Rest over" notification, which watch companion apps (such as Huawei Health) can forward so the watch vibrates. Uses exact alarms, so it works with the app closed or the screen off.
+- Add a per-exercise rest timer to the set dialog: a switch plus whole minutes (1-15), both remembered per exercise. Saving sets starts it; the exercise card, exercise details and the top banner show the countdown, tap it to cancel. When it ends, a short beep plays, but only if headphones (wired, USB or Bluetooth) are connected; there is no notification, vibration or screen wake-up. It uses an alarm-clock alarm so it ends on time with the app closed or the screen off (Android may show a small alarm icon while it runs).
 - Recent Entries in exercise details scroll inside their card (about six entries tall) instead of stretching the whole page.
 - Replace the outlined Strength score chart label with a plain label and a small "?" that opens the explanation.
 - While a rest timer runs, the top training banner shows it ("Rest 1:23 ✕" with the exercise name; tap to cancel) in place of the x/y exercises count; with several timers, the one ending first.

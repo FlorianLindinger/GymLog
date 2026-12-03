@@ -353,7 +353,7 @@ fun DetailScreen(
                 },
             )
         } else {
-            val (restChoice, saveRest) = rememberRestTimer(machine.id, machine.name)
+            val (restChoice, saveRest) = rememberRestTimer(machine.id)
             QuickRepDialog(
                 initialReps = initialWheelReps(summary, currentUnitSets),
                 lastReps = previousTrainingUnitReps(summary, currentUnitSets),

@@ -528,7 +528,7 @@ private fun MachineCard(
                 onDelete = if (isChangingTrainingUnit) { { confirmDeleteSets = true } } else null,
             )
         } else {
-            val (restChoice, saveRest) = rememberRestTimer(summary.machine.id, summary.machine.name)
+            val (restChoice, saveRest) = rememberRestTimer(summary.machine.id)
             QuickRepDialog(
                 initialReps = initialWheelReps(summary, currentUnitSets),
                 lastReps = previousTrainingUnitReps(summary, currentUnitSets),
