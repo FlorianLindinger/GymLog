@@ -17,9 +17,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Per-exercise rest choice offered when sets are saved. */
-data class RestTimerChoice(val minutes: Int, val enabled: Boolean)
-
 internal const val REST_MIN_MINUTES = 1
 internal const val REST_MAX_MINUTES = 15
 internal const val REST_DEFAULT_MINUTES = 2
@@ -74,13 +71,12 @@ object RestTimer {
         return ends.asStateFlow()
     }
 
-    fun choice(context: Context, machineId: Long): RestTimerChoice = prefs(context).let {
-        RestTimerChoice(clampRestMinutes(it.getInt("minutes_$machineId", REST_DEFAULT_MINUTES)), it.getBoolean("enabled_$machineId", false))
-    }
+    /** Remembered rest length for an exercise. */
+    fun minutes(context: Context, machineId: Long): Int =
+        clampRestMinutes(prefs(context).getInt("minutes_$machineId", REST_DEFAULT_MINUTES))
 
-    fun saveChoice(context: Context, machineId: Long, choice: RestTimerChoice) {
-        prefs(context).edit().putInt("minutes_$machineId", clampRestMinutes(choice.minutes))
-            .putBoolean("enabled_$machineId", choice.enabled).apply()
+    fun saveMinutes(context: Context, machineId: Long, minutes: Int) {
+        prefs(context).edit().putInt("minutes_$machineId", clampRestMinutes(minutes)).apply()
     }
 
     fun start(context: Context, machineId: Long, minutes: Int) {

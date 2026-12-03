@@ -353,13 +353,11 @@ fun DetailScreen(
                 },
             )
         } else {
-            val (restChoice, saveRest) = rememberRestTimer(machine.id)
             QuickRepDialog(
                 initialReps = initialWheelReps(summary, currentUnitSets),
                 lastReps = previousTrainingUnitReps(summary, currentUnitSets),
                 isChange = currentUnitSets.isNotEmpty(),
-                restTimer = restChoice,
-                onRestTimerSave = saveRest,
+                restTimerMachineId = machine.id,
                 onDismiss = { quickEntry = false },
                 onAdd = {
                     write { repository.addSets(machine.id, it, machine.currentWeight) }

@@ -2,17 +2,20 @@ package com.gymlog.app.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -23,37 +26,40 @@ import androidx.compose.ui.unit.dp
 import com.gymlog.app.REST_MAX_MINUTES
 import com.gymlog.app.REST_MIN_MINUTES
 import com.gymlog.app.RestTimer
-import com.gymlog.app.RestTimerChoice
+import com.gymlog.app.clampRestMinutes
 import com.gymlog.app.formatRestRemaining
 import kotlinx.coroutines.delay
 import androidx.lifecycle.compose.currentStateAsState
 
-/** Offer row inside the set dialog: on/off plus whole minutes, remembered per exercise by the caller. */
+/**
+ * Rest timer inside the set dialog, next to the wheels: choose minutes (remembered per exercise) and press
+ * Start. While it runs, the row shows the countdown and a Stop button instead.
+ */
 @Composable
-internal fun RestTimerRow(choice: RestTimerChoice, onChange: (RestTimerChoice) -> Unit) {
+internal fun RestTimerRow(machineId: Long) {
+    val context = LocalContext.current
+    var minutes by remember(machineId) { mutableIntStateOf(RestTimer.minutes(context, machineId)) }
+    val ends by remember { RestTimer.ends(context) }.collectAsState()
+    val endAt = ends[machineId]
+    val remaining = endAt?.let { rememberRestRemaining(it) } ?: 0L
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Switch(choice.enabled, { onChange(choice.copy(enabled = it)) })
-        Text("Rest timer", Modifier.weight(1f).padding(start = 4.dp), style = MaterialTheme.typography.labelLarge)
-        TextButton(onClick = { onChange(choice.copy(minutes = choice.minutes - 1, enabled = true)) },
-            enabled = choice.minutes > REST_MIN_MINUTES) { Text("−") }
-        Text("${choice.minutes} min", style = MaterialTheme.typography.labelLarge,
-            color = if (choice.enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton(onClick = { onChange(choice.copy(minutes = choice.minutes + 1, enabled = true)) },
-            enabled = choice.minutes < REST_MAX_MINUTES) { Text("+") }
+        if (remaining > 0L) {
+            Text("Rest ${formatRestRemaining(remaining)}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.tertiary)
+            OutlinedButton(onClick = { RestTimer.cancel(context, machineId) }) { Text("Stop") }
+        } else {
+            Text("Rest", Modifier.padding(end = 2.dp), style = MaterialTheme.typography.labelLarge)
+            TextButton(onClick = { minutes = clampRestMinutes(minutes - 1); RestTimer.saveMinutes(context, machineId, minutes) },
+                enabled = minutes > REST_MIN_MINUTES) { Text("−") }
+            Text("$minutes min", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            TextButton(onClick = { minutes = clampRestMinutes(minutes + 1); RestTimer.saveMinutes(context, machineId, minutes) },
+                enabled = minutes < REST_MAX_MINUTES) { Text("+") }
+            Box(Modifier.weight(1f))
+            Button(onClick = { RestTimer.start(context, machineId, minutes) }) { Text("Start timer") }
+        }
     }
     Text("Beeps at the end when headphones are connected.", style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
-}
-
-/** Returns the remembered choice for an exercise and a saver that stores it and, when enabled, starts the timer. */
-@Composable
-internal fun rememberRestTimer(machineId: Long): Pair<RestTimerChoice, (RestTimerChoice) -> Unit> {
-    val context = LocalContext.current
-    val choice = remember(machineId) { RestTimer.choice(context, machineId) }
-    return choice to { updated ->
-        RestTimer.saveChoice(context, machineId, updated)
-        if (updated.enabled) RestTimer.start(context, machineId, updated.minutes)
-    }
 }
 
 /** Remaining milliseconds until [endAt], updated each second while the app is visible (0 once ended). */

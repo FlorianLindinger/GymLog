@@ -60,7 +60,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.widget.NumberPicker
-import com.gymlog.app.RestTimerChoice
 import com.gymlog.app.data.usesResistanceLevel
 import com.gymlog.app.data.MAX_SET_WHEELS
 import com.gymlog.app.data.storedSetWheels
@@ -528,7 +527,6 @@ private fun MachineCard(
                 onDelete = if (isChangingTrainingUnit) { { confirmDeleteSets = true } } else null,
             )
         } else {
-            val (restChoice, saveRest) = rememberRestTimer(summary.machine.id)
             QuickRepDialog(
                 initialReps = initialWheelReps(summary, currentUnitSets),
                 lastReps = previousTrainingUnitReps(summary, currentUnitSets),
@@ -536,8 +534,7 @@ private fun MachineCard(
                 onDismiss = { quickReps = false },
                 onAdd = { onQuickSet(summary, it); quickReps = false },
                 onDelete = if (isChangingTrainingUnit) { { confirmDeleteSets = true } } else null,
-                restTimer = restChoice,
-                onRestTimerSave = saveRest,
+                restTimerMachineId = summary.machine.id,
             )
         }
     }
@@ -681,10 +678,8 @@ fun QuickRepDialog(
     onDismiss: () -> Unit,
     onAdd: (List<Int>) -> Unit,
     onDelete: (() -> Unit)? = null,
-    restTimer: RestTimerChoice? = null,
-    onRestTimerSave: (RestTimerChoice) -> Unit = {},
+    restTimerMachineId: Long? = null,
 ) {
-    var rest by remember(restTimer) { mutableStateOf(restTimer) }
     // Show the filled wheels plus one empty wheel; filling the last one adds another (up to MAX_SET_WHEELS).
     val reps = remember(initialReps) { mutableStateListOf<Int>().apply { addAll(visibleSetWheels(initialReps)) } }
     fun setWheel(index: Int, value: Int) {
@@ -721,11 +716,11 @@ fun QuickRepDialog(
                     }
                 }
                 Text("Last: ${lastReps.joinToString(",").ifEmpty { "None" }}", style = MaterialTheme.typography.labelLarge)
-                rest?.let { current -> RestTimerRow(current) { rest = it } }
+                restTimerMachineId?.let { RestTimerRow(it) }
             }
         },
         confirmButton = { Button(onClick = {
-            if (clearsEntry) onDelete?.invoke() else { rest?.let(onRestTimerSave); onAdd(reps.toList()) }
+            if (clearsEntry) onDelete?.invoke() else onAdd(reps.toList())
         },
             enabled = !clearsEntry || onDelete != null) { Text(if (isChange) "Change Sets" else "Save Sets") } },
         dismissButton = { Row { if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete sets", color = MaterialTheme.colorScheme.error) }; TextButton(onClick = onDismiss) { Text("Cancel") } } },
