@@ -20,6 +20,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +60,7 @@ fun BodyOverviewScreen(
     onSync: () -> Unit,
     onAutoSync: () -> Unit,
     onGym: () -> Unit,
+    withings: WithingsControls? = null,
 ) {
     val lifecycleState by androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val autoSync by rememberUpdatedState(onAutoSync)
@@ -187,6 +190,7 @@ fun BodyOverviewScreen(
             Text(syncStatus, style = MaterialTheme.typography.bodySmall)
             Text(snapshot.syncedAt?.let { "Last sync ${formatBodySyncTime(it)}" } ?: "Not synced yet",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            withings?.let { WithingsSection(it) }
         },
         onSave = {
             globalSettings = it
@@ -525,4 +529,32 @@ internal fun latestBodyExtreme(all: List<BodyMeasurement>, shown: List<BodyMeasu
     }
     return extreme(all, BodyExtreme.ALL_TIME_HIGH, BodyExtreme.ALL_TIME_LOW)
         ?: extreme(shown, BodyExtreme.WINDOW_HIGH, BodyExtreme.WINDOW_LOW)
+}
+
+/** Withings connection in Body settings: credentials (unless built in), connect/disconnect and status. */
+@Composable
+private fun WithingsSection(withings: WithingsControls) {
+    var showLogin by remember { mutableStateOf(false) }
+    var loginUrl by remember { mutableStateOf("") }
+    var clientId by remember { mutableStateOf("") }
+    var secret by remember { mutableStateOf("") }
+    Text("Withings scale (direct, faster than Health Connect)", style = MaterialTheme.typography.titleSmall)
+    when {
+        !withings.configured -> {
+            Text("Create a free app at developer.withings.com with callback URL ${WithingsApi.REDIRECT_URI}, then enter its Client ID and Secret.",
+                style = MaterialTheme.typography.bodySmall)
+            OutlinedTextField(clientId, { clientId = it }, label = { Text("Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(secret, { secret = it }, label = { Text("Client Secret") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Button(onClick = { withings.onSaveCredentials(clientId, secret) }, enabled = clientId.isNotBlank() && secret.isNotBlank(),
+                modifier = Modifier.fillMaxWidth()) { Text("Save Withings app") }
+        }
+        withings.connected -> TextButton(onClick = withings.onDisconnect) { Text("Disconnect Withings") }
+        else -> Button(onClick = { loginUrl = withings.loginUrl(); showLogin = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Connect Withings")
+        }
+    }
+    if (withings.status.isNotBlank()) Text(withings.status, style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+    if (showLogin) WithingsLoginDialog(loginUrl, onCode = { code, state -> showLogin = false; withings.onCode(code, state) },
+        onDismiss = { showLogin = false })
 }

@@ -3,9 +3,13 @@
     <cloud-backup>
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
+        <!-- Withings login tokens stay on this device. -->
+        <exclude domain="sharedpref" path="withings.xml" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
+        <!-- Withings login tokens stay on this device. -->
+        <exclude domain="sharedpref" path="withings.xml" />
     </device-transfer>
 </data-extraction-rules>

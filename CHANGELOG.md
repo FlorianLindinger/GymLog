@@ -6,6 +6,7 @@ Notable changes to GymLog are recorded here. Planned work belongs in `docs/TODO.
 
 ### Changed
 
+- Body can read the Withings scale directly from the Withings API (Body > Settings > Connect Withings), usually much faster than Withings app -> Health Connect. Login happens in the app; tokens and cached measurements stay on the device and are excluded from Android backups. Syncs with Health Connect (every minute on Body, on resume, Sync button) and only fetches new measurements; the same weigh-in arriving via Health Connect is shown once. The Withings API app credentials come from `withings.clientId` / `withings.clientSecret` in git-ignored `app/local.properties`, or can be entered in Body settings.
 - Add a per-exercise rest timer to the set dialog, next to the wheels: choose whole minutes (1-15, remembered per exercise) and press play (▶). While it runs, the dialog shows the countdown with a stop button (■); the exercise card, exercise details and the top banner show it too (tap to cancel). When it ends, a short beep plays, but only if headphones (wired, USB or Bluetooth) are connected; there is no notification, vibration or screen wake-up. It uses an alarm-clock alarm so it ends on time with the app closed or the screen off (Android may show a small alarm icon while it runs).
 - Recent Entries in exercise details scroll inside their card (about six entries tall) instead of stretching the whole page.
 - Replace the outlined Strength score chart label with a plain label and a small "?" that opens the explanation.

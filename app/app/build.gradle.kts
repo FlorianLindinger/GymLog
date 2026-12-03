@@ -43,6 +43,10 @@ android {
         versionCode = 3
         versionName = "3.0"
         buildConfigField("String", "BUILD_TIME", 34.toChar() + buildTimestamp + 34.toChar())
+        // Personal Withings API app (developer.withings.com); kept in git-ignored local.properties.
+        fun quoted(key: String) = 34.toChar() + localBuildProperties.getProperty(key).orEmpty().trim() + 34.toChar()
+        buildConfigField("String", "WITHINGS_CLIENT_ID", quoted("withings.clientId"))
+        buildConfigField("String", "WITHINGS_CLIENT_SECRET", quoted("withings.clientSecret"))
     }
 
     testOptions { unitTests.isIncludeAndroidResources = true }

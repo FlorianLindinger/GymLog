@@ -1,14 +1,7 @@
 # TODO
 
-Technogym machines I'd skip or rank low for muscle growth
-From the Technogym models in your catalog:
-
-Dual machines (Selection 700 Dual Leg Curl/Extension, Dual Abductor/Adductor, Dual Pectoral/Reverse Fly): they're fine, but the fit and range of motion are compromises. If your gym also has the single-purpose version, use that.
 Vertical Traction, Lat Machine and Pulldown: largely the same movement. One or two is enough.
-Several presses plus a shoulder press: chest press, incline press and shoulder press all train your front delts a lot. More front-delt work on top adds little. The Delts Machine (lateral raises) is the useful shoulder one.
-Lower Back: low priority if you already row heavy or use the GHD bench.
-Excite Top / upper-body ergometer: cardio, not muscle growth.
-Abdominal Crunch is fine for abs; it just doesn't burn the fat over them.
+Several presses plus a shoulder press: chest press, incline press and shoulder press all train your front delts a lot. More front-delt work on top adds little. 
 
 ## Next up
 
@@ -21,10 +14,9 @@ Abdominal Crunch is fine for abs; it just doesn't burn the fat over them.
 
 ## Exercises & training
 
-- Which exercises to do less of (e.g. shoulders)? Consider all machines.
+- Consider all machines.
 - Forearms: find a wrist curl setup; cable wrist curls both ways; other exercises that add forearm/wrist work.
 - More seat height numbers, only if it helps.
-- Add other conceivable gym exercises to the catalog so they show green, including legs.
 - Weg finden, vor dem Gym mehr zu essen, über den Tag verteilt (ask AI).
 
 ## At the end

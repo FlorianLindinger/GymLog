@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
     <uses-permission android:name="android.permission.health.READ_LEAN_BODY_MASS" />
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_HISTORY" />
+    <!-- Withings: reads scale measurements directly from the Withings API. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Rest timer: an on-time alarm that plays a short beep when headphones are connected. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />

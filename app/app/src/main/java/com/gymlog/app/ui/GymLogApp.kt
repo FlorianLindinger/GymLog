@@ -120,6 +120,7 @@ fun GymLogApp(
     healthSyncing: Boolean,
     onHealthSync: () -> Unit,
     onAutoHealthSync: () -> Unit,
+    withings: WithingsControls? = null,
     restoredBackup: BackupRestoreResult? = null,
     onRestoredBackupShown: () -> Unit = {},
 ) {
@@ -344,6 +345,7 @@ fun GymLogApp(
                 modifier = Modifier.padding(padding),
                 onSync = onHealthSync,
                 onAutoSync = onAutoHealthSync,
+                withings = withings,
                 onGym = { screen = Screen.OVERVIEW },
             )
             Screen.HISTORY -> HistoryScreen(

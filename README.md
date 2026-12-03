@@ -121,6 +121,11 @@ A pre-push hook runs the unit tests locally before each push. Enable it once per
 clone with `git config core.hooksPath .githooks`; skip it once with
 `git push --no-verify`.
 
+Withings direct sync needs your own free API app from developer.withings.com with the
+callback URL `https://gymlog.local/withings`. Put its credentials in the git-ignored
+`app/local.properties` as `withings.clientId=...` and `withings.clientSecret=...`, or enter
+them in Body > Settings. Never commit them.
+
 Windows build, device, debugging, and maintainer release commands are documented
 in [`scripts/windows`](scripts/windows/README.md). Tagged releases are verified,
 signed, checksummed, and published automatically by GitHub Actions.

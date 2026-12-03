@@ -30,6 +30,10 @@ import com.gymlog.app.ui.ManualBodyStore
 import com.gymlog.app.ui.BodyMetric
 import com.gymlog.app.ui.HealthConnectGateway
 import com.gymlog.app.ui.shouldAutoSyncBody
+import com.gymlog.app.ui.WithingsApi
+import com.gymlog.app.ui.WithingsControls
+import com.gymlog.app.ui.WithingsStore
+import com.gymlog.app.ui.mergeWithingsMeasurements
 import com.gymlog.app.ui.theme.GymLogTheme
 import java.time.LocalDate
 import kotlinx.coroutines.launch
@@ -62,7 +66,15 @@ class MainActivity : ComponentActivity() {
             var dataVersion by remember { mutableIntStateOf(0) }
             var accentColor by remember { mutableStateOf(repository.accentColor()) }
             val manualBodyStore = remember { ManualBodyStore(this) }
-            var bodyData by remember { mutableStateOf(if (BuildConfig.DEBUG && intent.getBooleanExtra("demo_body_data", false)) demoBodyData() else manualBodyStore.merge(BodyDataSnapshot())) }
+            val withingsStore = remember { WithingsStore(this) }
+            var withingsCache by remember { mutableStateOf(withingsStore.cached()) }
+            var withingsStatus by remember { mutableStateOf(withingsStore.lastSyncAt?.let { "Withings: ${withingsCache.count { m -> m.metric == BodyMetric.WEIGHT }} weigh-ins" } ?: "") }
+            var withingsVersion by remember { mutableIntStateOf(0) }
+            var withingsSyncing by remember { mutableStateOf(false) }
+            // Health Connect, Withings and manual entries in one snapshot; manual entries are never deduplicated.
+            fun combine(snapshot: BodyDataSnapshot) =
+                manualBodyStore.merge(mergeWithingsMeasurements(snapshot, withingsCache, keepSources = setOf(packageName)))
+            var bodyData by remember { mutableStateOf(if (BuildConfig.DEBUG && intent.getBooleanExtra("demo_body_data", false)) demoBodyData() else combine(BodyDataSnapshot())) }
             var healthSyncStatus by remember { mutableStateOf("Not synced yet.") }
             var healthSyncing by remember { mutableStateOf(false) }
             var checkingHealthPermissions by remember { mutableStateOf(false) }
@@ -88,7 +100,7 @@ class MainActivity : ComponentActivity() {
                                 lastHealthSyncElapsed = SystemClock.elapsedRealtime()
                                 if (it == null) healthSyncStatus = previousStatus
                                 else {
-                                    bodyData = manualBodyStore.merge(it)
+                                    bodyData = combine(it)
                                     healthSyncStatus = "Synced ${it.measurements.size} measurements."
                                 }
                             }
@@ -98,9 +110,30 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            fun syncWithings() {
+                if (withingsSyncing || !withingsStore.configured || !withingsStore.connected) return
+                withingsSyncing = true
+                scope.launch {
+                    try {
+                        runCatching { withContext(Dispatchers.IO) { withingsStore.sync() } }
+                            .onSuccess { measurements ->
+                                withingsCache = measurements
+                                bodyData = combine(bodyData)
+                                withingsStatus = "Withings: ${measurements.count { it.metric == BodyMetric.WEIGHT }} weigh-ins, synced just now"
+                            }
+                            .onFailure {
+                                if (it is kotlinx.coroutines.CancellationException) throw it
+                                withingsStatus = "Withings sync failed: ${it.message}"
+                            }
+                    } finally {
+                        withingsSyncing = false
+                    }
+                }
+            }
             fun autoSyncHealthData(force: Boolean = false) {
                 if (healthSyncing || checkingHealthPermissions) return
                 if (!force && !shouldAutoSyncBody(lastHealthSyncElapsed, SystemClock.elapsedRealtime())) return
+                syncWithings()
                 if (healthGateway.sdkStatus() != HealthConnectClient.SDK_AVAILABLE) return
                 checkingHealthPermissions = true
                 scope.launch {
@@ -276,7 +309,38 @@ class MainActivity : ComponentActivity() {
                     healthSyncStatus = healthSyncStatus,
                     healthSyncing = healthSyncing,
                     onAutoHealthSync = { autoSyncHealthData(force = true) },
+                    withings = WithingsControls(
+                        configured = withingsStore.configured.also { withingsVersion },
+                        builtIn = withingsStore.builtIn,
+                        connected = withingsStore.connected.also { withingsVersion },
+                        status = withingsStatus,
+                        loginUrl = { WithingsApi.authorizeUrl(withingsStore.clientId, withingsStore.newState()) },
+                        onCode = { code, state ->
+                            if (!withingsStore.stateMatches(state)) withingsStatus = "Withings login rejected (state mismatch). Try again."
+                            else scope.launch {
+                                runCatching {
+                                    withContext(Dispatchers.IO) { withingsStore.saveTokens(WithingsApi.requestToken(withingsStore.clientId, withingsStore.clientSecret, code)) }
+                                }.onSuccess {
+                                    withingsVersion++
+                                    withingsStatus = "Withings connected. Syncing…"
+                                    syncWithings()
+                                }.onFailure {
+                                    if (it is kotlinx.coroutines.CancellationException) throw it
+                                    withingsStatus = "Withings login failed: ${it.message}"
+                                }
+                            }
+                        },
+                        onSaveCredentials = { id, secret -> withingsStore.saveCredentials(id, secret); withingsVersion++ },
+                        onDisconnect = {
+                            withingsStore.disconnect()
+                            withingsCache = emptyList()
+                            bodyData = combine(bodyData)
+                            withingsStatus = "Withings disconnected."
+                            withingsVersion++
+                        },
+                    ),
                     onHealthSync = {
+                        syncWithings()
                         when (healthGateway.sdkStatus()) {
                             HealthConnectClient.SDK_AVAILABLE -> scope.launch {
                                 // An uncaught Health Connect IPC failure here would crash the app; report it like automatic sync does.
