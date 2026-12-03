@@ -50,3 +50,14 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew :app:compileDebugKotlin :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+
+      # On failure, keep the test and lint reports so the cause is visible without rerunning locally.
+      - name: Upload Test and Lint Reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-reports
+          path: |
+            app/app/build/reports/
+            app/app/build/test-results/
+          retention-days: 14

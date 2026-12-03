@@ -85,16 +85,23 @@ class GymRepository(context: Context, internal val gymClock: GymClock = GymClock
             .putInt("fatigue_prior_2", prior.twoDaysAgo).putInt("fatigue_prior_3", prior.threeDaysAgo).apply()
     }
 
-    fun loadProgressionSettings(): ProgressionSettings = ProgressionSettings(
+    fun loadProgressionSettings(): ProgressionSettings {
+        if (!preferences.getBoolean("trend_minimum_3_migrated", false)) {
+            val stored = if (preferences.contains("progress_volume_minimum_percent")) preferences.getInt("progress_volume_minimum_percent", 5) else null
+            preferences.edit().apply { if (stored != null) putInt("progress_volume_minimum_percent", migratedTrendMinimumPercent(stored, false)) }
+                .putBoolean("trend_minimum_3_migrated", true).apply()
+        }
+        return ProgressionSettings(
         staleDays = migratedStaleDays(
             if (preferences.contains("progress_stale_days")) preferences.getInt("progress_stale_days", 60) else null,
             if (preferences.contains("progress_stale_weeks")) preferences.getInt("progress_stale_weeks", 4) else null),
         volumeWindowDays = migratedTrendWindowDays(
             if (preferences.contains("progress_volume_window_days")) preferences.getInt("progress_volume_window_days", 60) else null,
             if (preferences.contains("progress_volume_window_trainings")) preferences.getInt("progress_volume_window_trainings", 5) else null),
-        volumeMinimumIncreasePercent = preferences.getInt("progress_volume_minimum_percent", 5),
+        volumeMinimumIncreasePercent = preferences.getInt("progress_volume_minimum_percent", DEFAULT_TREND_MINIMUM_PERCENT),
         useOneRepMax = preferences.getBoolean("progress_use_one_rep_max", true),
     )
+    }
 
     fun saveProgressionSettings(settings: ProgressionSettings) {
         preferences.edit()

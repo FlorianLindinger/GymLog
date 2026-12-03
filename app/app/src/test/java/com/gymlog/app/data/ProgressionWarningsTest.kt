@@ -215,4 +215,14 @@ class ProgressionWarningsTest {
         assertNull(progressionWarning(exercise.copy(warningsPausedUntil = clock.now() + 1), settings, clock))
         assertEquals("28 days no kg increase", progressionWarning(exercise.copy(warningsPausedUntil = clock.now()), settings, clock))
     }
+
+    @Test
+    fun trendMinimumDefaultsToThreePercentAndMovesTheOldDefaultOnce() {
+        assertEquals(3, ProgressionSettings().volumeMinimumIncreasePercent)
+        assertEquals(3, migratedTrendMinimumPercent(null, false))
+        assertEquals(3, migratedTrendMinimumPercent(5, false))
+        assertEquals(5, migratedTrendMinimumPercent(5, true))
+        assertEquals(8, migratedTrendMinimumPercent(8, false))
+        assertEquals(0, migratedTrendMinimumPercent(0, false))
+    }
 }

@@ -20,6 +20,6 @@
 
 ## At the end
 
-- Redo screenshots and README; prepare release.
+- Redo screenshots and README; prepare release and tags and so on.
 - Ask AI for more ideas; let a fresh AI review everything.
 - Remove migration and backwards-compatibility code (assume all files are up to date; check whether files opened in a previous version are updated). Simplify, even if the file scheme changes.

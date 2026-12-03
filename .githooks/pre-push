@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs the Android unit tests before every push, like the Verify workflow on GitHub.
+# Skip once with: git push --no-verify   (or set GYMLOG_SKIP_HOOKS=1)
+# Activate once per clone with: git config core.hooksPath .githooks
+
+[ "$GYMLOG_SKIP_HOOKS" = "1" ] && exit 0
+
+root=$(git rev-parse --show-toplevel) || exit 1
+cd "$root/app" || exit 1
+
+# Reuse the Windows helpers' JDK lookup (JAVA_HOME, GYMLOG_JAVA_HOME or Android Studio's jbr).
+if command -v powershell.exe >/dev/null 2>&1; then
+    found=$(powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \
+        ". '$root/scripts/windows/helpers/android_env.ps1'; Find-JavaHome" 2>/dev/null | tr -d '\r')
+    [ -n "$found" ] && export JAVA_HOME="$found"
+    gradle=./gradlew.bat
+else
+    gradle=./gradlew
+fi
+
+echo "[pre-push] Running unit tests (skip with git push --no-verify)..."
+if ! "$gradle" :app:testDebugUnitTest -q; then
+    echo "[pre-push] Unit tests failed; push cancelled. Fix the tests or use git push --no-verify."
+    exit 1
+fi
+echo "[pre-push] Unit tests passed."

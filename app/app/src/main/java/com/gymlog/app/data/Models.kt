@@ -75,10 +75,20 @@ data class SetRecord(
 
 data class WeightChange(val weight: Double, val changedAt: Long)
 
+/** Minimum strength score growth over the trend window; intermediates often gain only 1-2 % per month. */
+internal const val DEFAULT_TREND_MINIMUM_PERCENT = 3
+
+/** A stored value equal to the old 5 % default moves to the new default once; other values are kept. */
+internal fun migratedTrendMinimumPercent(stored: Int?, alreadyMigrated: Boolean): Int = when {
+    stored == null -> DEFAULT_TREND_MINIMUM_PERCENT
+    stored == 5 && !alreadyMigrated -> DEFAULT_TREND_MINIMUM_PERCENT
+    else -> stored
+}
+
 data class ProgressionSettings(
     val staleDays: Int = 60,
     val volumeWindowDays: Int = 60,
-    val volumeMinimumIncreasePercent: Int = 5,
+    val volumeMinimumIncreasePercent: Int = DEFAULT_TREND_MINIMUM_PERCENT,
     val useOneRepMax: Boolean = true, // Legacy preference name; selects the all-set strength score.
 )
 

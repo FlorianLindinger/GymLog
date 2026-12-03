@@ -1,0 +1,17 @@
+# Monthly update PRs for workflow actions and Gradle dependencies; grouped to keep the PR count low.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /app
+    schedule:
+      interval: monthly
+    groups:
+      gradle:
+        patterns: ["*"]

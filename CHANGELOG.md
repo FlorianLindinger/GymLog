@@ -9,6 +9,8 @@ Notable changes to GymLog are recorded here. Planned work belongs in `docs/TODO.
 - Add a per-exercise rest timer to the set dialog: a switch plus whole minutes (1-15), both remembered per exercise. Saving sets starts it; the exercise card and details show the countdown, tap it to cancel. When it ends the phone vibrates once lightly, turns the screen on and posts a "Rest over" notification, which watch companion apps (such as Huawei Health) can forward so the watch vibrates. Uses exact alarms, so it works with the app closed or the screen off.
 - Recent Entries in exercise details scroll inside their card (about six entries tall) instead of stretching the whole page.
 - Replace the outlined Strength score chart label with a plain label and a small "?" that opens the explanation.
+- Default strength score trend minimum is now +3 % (was +5 %); a stored global value equal to the old 5 % default moves to 3 % once, other values and per-exercise settings are kept.
+- Development: a pre-push hook (`.githooks/pre-push`) runs the unit tests; the Verify workflow uploads test and lint reports on failure; Dependabot opens grouped monthly update PRs.
 - Exercise warnings have quick actions on the warning card in exercise details: Pause 1 wk, Pause 4 wk (shown as "Warnings paused until ..." with Resume) and Turn off (custom settings with all warnings disabled; re-enable in Progress Warnings). Pauses are local and not part of backups.
 - Body plots mark the latest value as an all-time high/low, or otherwise as the high/low of the shown range.
 - Power: the rest-timer countdown only ticks while the app is visible (the alarm still fires in the background); Stats caches more of its calculations.

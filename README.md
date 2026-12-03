@@ -113,7 +113,13 @@ source artwork are grouped in [docs/](docs/README.md).
 
 GymLog is built with Kotlin, Jetpack Compose, SQLite, and Health Connect.
 GitHub Actions compiles the app, runs unit tests and Android lint, and assembles
-a debug APK for every push to `main` and every pull request.
+a debug APK for every push to `main` and every pull request. Failed runs keep the
+test and lint reports as a downloadable artifact, and Dependabot opens grouped
+monthly update PRs for workflow actions and Gradle dependencies.
+
+A pre-push hook runs the unit tests locally before each push. Enable it once per
+clone with `git config core.hooksPath .githooks`; skip it once with
+`git push --no-verify`.
 
 Windows build, device, debugging, and maintainer release commands are documented
 in [`scripts/windows`](scripts/windows/README.md). Tagged releases are verified,

@@ -135,7 +135,7 @@ internal fun GymRepository.importBackupJson(json: String, preserveIds: Boolean) 
             volumeWindowDays = migratedTrendWindowDays(
                 settings.takeIf { it.has("progressVolumeWindowDays") }?.optInt("progressVolumeWindowDays", 60),
                 settings.takeIf { it.has("progressVolumeWindowTrainings") }?.optInt("progressVolumeWindowTrainings", 5)),
-            volumeMinimumIncreasePercent = settings.optInt("progressVolumeMinimumPercent", 5),
+            volumeMinimumIncreasePercent = settings.optInt("progressVolumeMinimumPercent", DEFAULT_TREND_MINIMUM_PERCENT),
             useOneRepMax = settings.optBoolean("progressUseOneRepMax", true),
         )
     }
